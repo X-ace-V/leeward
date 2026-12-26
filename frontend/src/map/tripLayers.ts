@@ -12,6 +12,7 @@ import { checkpointDots, collect, routeLines, tripEnds } from "./tripGeoJson";
 
 export const ROUTES = "routes";
 export const CHECKPOINTS = "checkpoints";
+const CHECKPOINT_OUTLINES = "checkpoint-outlines";
 const SELECTED_ROUTE = "selected-route";
 const TRIP_ENDS = "trip-ends";
 
@@ -57,6 +58,16 @@ export function addTripLayers(map: MapLibreMap) {
     },
     firstLabel,
   );
+  // One layer below the dots, so that dots which overlap share an outline that hides no colours.
+  map.addLayer({
+    id: CHECKPOINT_OUTLINES,
+    type: "circle",
+    source: CHECKPOINTS,
+    paint: {
+      "circle-color": INK,
+      "circle-radius": ["interpolate", ["linear"], ["zoom"], 3, 5.25, 8, 9.25],
+    },
+  });
   map.addLayer({
     id: CHECKPOINTS,
     type: "circle",
@@ -66,9 +77,6 @@ export function addTripLayers(map: MapLibreMap) {
     paint: {
       "circle-color": riskColour,
       "circle-radius": ["interpolate", ["linear"], ["zoom"], 3, 4, 8, 8],
-      "circle-stroke-color": INK,
-      // Dots touch on a cross-country map, where full outlines would hide the colours.
-      "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 3, 0.5, 6, 1.25],
     },
   });
   map.addLayer({
