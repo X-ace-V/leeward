@@ -3,7 +3,7 @@ import type { MapLibreMap } from "maplibre-gl";
 import type { TripRequest } from "../api";
 import { CAUSE_NAMES } from "../wording";
 import { type Box, boxAround, type Pixel, type Side } from "./boxes";
-import { causeStretches, type Drive, fastestDrive, type Stretch } from "./drive";
+import { causeStretches, type Drive, type Stretch } from "./drive";
 import type { LonLat } from "./geometry";
 import { placeCause, placeCityName, shortPlaceName } from "./labels";
 import { pointAtMile } from "./road";
@@ -31,13 +31,11 @@ export const NO_LABELS: MapLabels = { cities: [], causes: [] };
  * cover neither each other nor a road, as it is on the screen now.
  */
 export function createLabelPlacer(map: MapLibreMap, drives: Drive[], request: TripRequest) {
-  const truckIndex = drives.indexOf(fastestDrive(drives));
-
   return function placeLabels(selectedIndex: number): MapLabels {
     const { frame, taken } = freeSpace(map);
     const { road, checkpoints } = drives[selectedIndex]!;
     const lines = drives.map(({ road: { points } }) => points.map((point): Pixel => map.project(point)));
-    const roads = { chosen: lines[selectedIndex]!, all: lines, truck: lines[truckIndex]! };
+    const roads = { chosen: lines[selectedIndex]!, all: lines, truck: lines[0]! };
 
     const ends = [
       { name: shortPlaceName(request.origin.name), position: road.points[0]! },

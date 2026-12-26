@@ -32,11 +32,6 @@ export function planDrive(route: Route): Drive {
   };
 }
 
-/** The first to arrive. In a tie, the better route. */
-export function fastestDrive(drives: Drive[]): Drive {
-  return drives.reduce((fastest, drive) => (drive.arrivalHour < fastest.arrivalHour ? drive : fastest));
-}
-
 /** Each checkpoint speaks for the road halfway to its neighbours, as in the miles by risk. */
 export function checkpointStretches(checkpoints: Checkpoint[]): Stretch[] {
   return checkpoints.map(({ mile, risk, cause }, index) => ({

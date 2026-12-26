@@ -127,8 +127,8 @@ On the results page the heading shows the same letters (`Wordmark.tsx`, from `lo
 
 The list of routes is a race. Every route is a straight road with a truck, and all roads share one scale of
 time with the slider below them. So the trucks always stand in one column above the slider's handle, and a
-faster route is a shorter road. The map shows only the fastest
-truck, on its real road at the same moment, whichever route is chosen.
+faster route is a shorter road. The map shows only the truck of the recommended
+route, on its real road at the same moment, whichever route is chosen.
 
 ### The clock (`playClock.ts`)
 
@@ -177,7 +177,7 @@ Beside the chosen road, a word such as "Snow" says what makes it risky when the 
 |---|---|
 | `TripMap.tsx`, `useMap.ts` | The map, and what it shows for a trip and a chosen route |
 | `liveTrip.ts`, `overlay.ts` | Everything that follows the clock, on a canvas over the map |
-| `arrivalRings.ts` | The ring that opens when the fastest truck arrives |
+| `arrivalRings.ts` | The ring that opens when the truck arrives |
 | `calmStyle.ts` | Keeps only water, borders, cities and faint main roads of the base map |
 | `drive.ts` | Where a truck is at each hour, and which checkpoint speaks for each mile |
 | `road.ts`, `geometry.ts` | Places and miles along the drawn line |
@@ -197,7 +197,8 @@ Beside the chosen road, a word such as "Snow" says what makes it risky when the 
 - **On a phone** the legend is a slim row under the map, because the map has no room for it.
 - **Miles on the line:** the server thins the line, which shortens winding parts more than straight ones
   (up to 7 miles off on a coast-to-coast trip). So miles are pinned to the checkpoints.
-- **Only the fastest truck drives here,** so that the map stays calm. The lanes show the others.
+- **Only the truck of the recommended route drives here,** so that the map agrees with the answer. The lanes show
+  the others.
 - **Labels** are placed by our own code after each zoom, because the map library does not know the truck.
 
 ## API

@@ -5,7 +5,7 @@ import { FORECAST_HOURS, type PlayClock } from "../playClock";
 import { createTruckPainter } from "../truck/truckPainter";
 import { truckStateAt } from "../truck/truckWeather";
 import { createArrivalRings } from "./arrivalRings";
-import { type Drive, fastestDrive, forecastHour, headsWest, truckPosition } from "./drive";
+import { type Drive, forecastHour, headsWest, truckPosition } from "./drive";
 import type { GlowPiece } from "./glow";
 import { lightGlow } from "./glowLayer";
 import { createOverlay } from "./overlay";
@@ -14,7 +14,7 @@ import { createOverlay } from "./overlay";
 const ABOVE_ROAD_PX = 5;
 const TRUCK_WIDTH = { wide: 60, small: 46 };
 
-/** Everything on the map that follows the clock: the glow along the roads and the fastest truck. */
+/** Everything on the map that follows the clock: the glow along the roads and the truck on the recommended route. */
 export function createLiveTrip(
   map: MapLibreMap,
   trip: Trip,
@@ -26,8 +26,8 @@ export function createLiveTrip(
   const paintTruck = overlay && createTruckPainter(overlay.context);
   const rings = createArrivalRings(map);
   const smallScreen = matchMedia("(max-width: 799px)");
-  const fastest = fastestDrive(drives);
-  const departure = drives[0]!.checkpoints[0]!.eta;
+  const recommended = drives[0]!;
+  const departure = recommended.checkpoints[0]!.eta;
 
   let shown = clock.getState();
   let litHour: number | undefined;
@@ -45,12 +45,12 @@ export function createLiveTrip(
     if (!overlay) return;
     hasMoved = false;
     const hour = clock.canTravel ? shown.hour : 0;
-    const { x, y } = map.project(truckPosition(fastest, hour));
+    const { x, y } = map.project(truckPosition(recommended, hour));
     overlay.clear();
     paintTruck!(x, y - ABOVE_ROAD_PX, {
-      ...truckStateAt(fastest, hour),
+      ...truckStateAt(recommended, hour),
       widthPx: smallScreen.matches ? TRUCK_WIDTH.small : TRUCK_WIDTH.wide,
-      headsWest: headsWest(fastest),
+      headsWest: headsWest(recommended),
       weatherSeconds: shown.weatherSeconds,
     });
   }
@@ -59,7 +59,7 @@ export function createLiveTrip(
     const before = shown;
     shown = clock.getState();
     updateGlow();
-    const { arrivalHour, road } = fastest;
+    const { arrivalHour, road } = recommended;
     const hasJustArrived = before.hour < arrivalHour && shown.hour >= arrivalHour;
     if (before.status === "playing" && clock.canTravel && hasJustArrived) rings.open(road.points.at(-1)!);
     // The map paints next in this case, and both have to move in the same frame.
