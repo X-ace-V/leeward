@@ -100,8 +100,9 @@ export function createPlayClock(lastArrivalHour: number, canTravel: boolean) {
 
   /** Plays the drive once by itself, soon, unless the driver was faster or would rather not see it. */
   function autoplay() {
-    halt();
+    // Before halt, or it would stop a drive that is already playing.
     if (state.status !== "ready" || !canTravel || prefersStillness()) return;
+    halt();
     if (document.hidden) document.addEventListener("visibilitychange", autoplay);
     else autoplayTimer = window.setTimeout(() => (document.hidden ? autoplay() : play()), AUTOPLAY_DELAY_MS);
   }

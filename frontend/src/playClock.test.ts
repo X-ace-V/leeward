@@ -101,6 +101,16 @@ test("it never plays by itself once the driver has taken over", () => {
   expect(clock.getState()).toMatchObject({ status: "paused", hour: 0 });
 });
 
+test("a drive that the driver has started plays on when the map is ready", () => {
+  const clock = createPlayClock(10, true);
+  clock.play();
+  wait(2);
+  clock.autoplay();
+  const { hour } = clock.getState();
+  wait(2);
+  expect(clock.getState().hour).toBeGreaterThan(hour);
+});
+
 test("it does not play by itself without motion, or when no route is safe", () => {
   const parked = createPlayClock(9, false);
   parked.autoplay();
