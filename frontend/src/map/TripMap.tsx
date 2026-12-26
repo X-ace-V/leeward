@@ -1,17 +1,20 @@
 import type { MapLibreMap, MapMouseEvent } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import type { Checkpoint, Trip } from "../api";
 import { CheckpointPopup } from "./CheckpointPopup";
+import { ForecastSlider } from "./ForecastSlider";
 import { RiskLegend } from "./RiskLegend";
 import { tripBounds } from "./tripGeoJson";
 import { CHECKPOINTS, ROUTES, showSelectedRoute, showTrip } from "./tripLayers";
 import { useMap } from "./useMap";
 
 const TAP_REACH_PX = 8;
-// Keeps the trip clear of the zoom buttons, legend and attribution.
-const FIT_PADDING = { top: 56, right: 56, bottom: 120, left: 40 };
+// Keeps the trip clear of the zoom buttons.
+const FIT_PADDING = { top: 56, right: 56, left: 40 };
+// The attribution below the key, and some air above it.
+const FIT_SPACE_AROUND_KEY = 72;
 
 type TripMapProps = {
   trip: Trip | null;
@@ -21,6 +24,7 @@ type TripMapProps = {
 
 export default function TripMap({ trip, selectedIndex, onSelectRoute }: TripMapProps) {
   const { container, map } = useMap();
+  const key = useRef<HTMLDivElement>(null);
   const [chosenCheckpoint, setChosenCheckpoint] = useState<Checkpoint | null>(null);
   const closePopup = useCallback(() => setChosenCheckpoint(null), []);
   const selectedRoute = trip?.routes[selectedIndex];
@@ -28,7 +32,9 @@ export default function TripMap({ trip, selectedIndex, onSelectRoute }: TripMapP
   useEffect(() => {
     if (!map) return;
     showTrip(map, trip);
-    if (trip) map.fitBounds(tripBounds(trip.routes), { padding: FIT_PADDING, duration: 600 });
+    if (!trip) return;
+    const bottom = key.current!.offsetHeight + FIT_SPACE_AROUND_KEY;
+    map.fitBounds(tripBounds(trip.routes), { padding: { ...FIT_PADDING, bottom }, duration: 600 });
   }, [map, trip]);
 
   useEffect(() => {
@@ -63,7 +69,12 @@ export default function TripMap({ trip, selectedIndex, onSelectRoute }: TripMapP
   return (
     <>
       <div ref={container} className="map-canvas" />
-      {trip && <RiskLegend />}
+      {trip && (
+        <div ref={key} className="map-key">
+          {map && <ForecastSlider map={map} trip={trip} />}
+          <RiskLegend />
+        </div>
+      )}
       {/* A checkpoint of another route stays chosen in state, but its dot is gone. */}
       {map && chosenCheckpoint && selectedRoute?.checkpoints.includes(chosenCheckpoint) && (
         <CheckpointPopup map={map} checkpoint={chosenCheckpoint} onClose={closePopup} />

@@ -1,14 +1,20 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, expect, test, vi } from "vitest";
 
-import { makeCheckpoint, makeRoute, makeTrip } from "../testTrips";
+import type { Risk } from "../api";
+import { makeCheckpoint, makeHeatPoint, makeRoute, makeTrip } from "../testTrips";
 import { MapBoundary } from "./MapBoundary";
 import TripMap from "./TripMap";
 
 const { fakeMap, createMap } = vi.hoisted(() => {
   type Listener = (event: object) => void;
   const listeners = new Map<string, Set<Listener>>();
-  const sources = new Map<string, { setData: ReturnType<typeof vi.fn> }>();
+  const sources = new Map<string, Record<"setData" | "updateImage", ReturnType<typeof vi.fn>>>();
+  const STYLE_LAYERS = [
+    { id: "water", type: "fill" },
+    { id: "roads", type: "line" },
+    { id: "place-names", type: "symbol" },
+  ];
   const fakeMap = {
     listeners,
     sources,
@@ -16,14 +22,15 @@ const { fakeMap, createMap } = vi.hoisted(() => {
       listeners.set(type, (listeners.get(type) ?? new Set()).add(listener));
     },
     off: (type: string, listener: Listener) => listeners.get(type)?.delete(listener),
-    addSource: (id: string) => sources.set(id, { setData: vi.fn() }),
+    addSource: (id: string) => sources.set(id, { setData: vi.fn(), updateImage: vi.fn() }),
     getSource: (id: string) => sources.get(id),
-    getStyle: () => ({ layers: [{ id: "place-names", type: "symbol" }] }),
+    getStyle: () => ({ layers: STYLE_LAYERS }),
     getCanvas: () => document.createElement("canvas"),
     touchZoomRotate: { disableRotation: () => {} },
     addLayer: vi.fn(),
     addControl: vi.fn(),
     setFilter: vi.fn(),
+    setLayoutProperty: vi.fn(),
     fitBounds: vi.fn(),
     remove: vi.fn(),
     queryRenderedFeatures: vi.fn(),
@@ -53,7 +60,10 @@ vi.mock("maplibre-gl", () => ({
 }));
 
 const windy = makeCheckpoint({ mile: 210.4, risk: 2, wind_mph: 38, rain_in_hr: 0.12 });
-const trip = makeTrip([makeRoute({ checkpoints: [windy] }), makeRoute()]);
+const trip = makeTrip([
+  makeRoute({ checkpoints: [windy, makeCheckpoint({ mile: 235 })] }),
+  makeRoute(),
+]);
 const onSelectRoute = vi.fn();
 
 const tripMap = (selectedIndex = 0, shownTrip: typeof trip | null = trip) => (
@@ -62,6 +72,13 @@ const tripMap = (selectedIndex = 0, shownTrip: typeof trip | null = trip) => (
 const emit = (type: string, event: object = { point: { x: 5, y: 5 } }) =>
   act(() => fakeMap.listeners.get(type)?.forEach((listen) => listen(event)));
 const latestData = (source: string) => fakeMap.sources.get(source)!.setData.mock.lastCall![0];
+
+const heatUpdates = () => fakeMap.sources.get("heat")!.updateImage;
+const latestHeat = (): ImageData => heatUpdates().mock.lastCall![0].image;
+const slider = () => screen.getByRole("slider", { name: "Forecast time" });
+/** The least red in any visible cell. Red falls as risk rises. */
+const leastRed = ({ data }: ImageData) =>
+  Math.min(...data.filter((_, index) => index % 4 === 0 && data[index + 3]));
 
 /** Makes the next clicks land on one feature of each given layer. */
 function putUnderPointer(indexByLayer: Record<string, number>) {
@@ -72,6 +89,17 @@ function putUnderPointer(indexByLayer: Record<string, number>) {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  // jsdom has no ImageData.
+  vi.stubGlobal(
+    "ImageData",
+    class {
+      constructor(
+        public data: Uint8ClampedArray,
+        public width: number,
+        public height: number,
+      ) {}
+    },
+  );
   fakeMap.listeners.clear();
   fakeMap.sources.clear();
   createMap.mockImplementation(function () {
@@ -85,7 +113,9 @@ test("before a trip, it is a plain map", () => {
 
   expect(latestData("routes").features).toEqual([]);
   expect(fakeMap.fitBounds).not.toHaveBeenCalled();
-  expect(screen.queryByText("Weather risk")).not.toBeInTheDocument();
+  expect(screen.queryByRole("list", { name: "Weather risk" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("slider")).not.toBeInTheDocument();
+  expect(fakeMap.setLayoutProperty).toHaveBeenLastCalledWith("heat", "visibility", "none");
 });
 
 test("draws and fits the trip, with a legend in words", () => {
@@ -94,7 +124,7 @@ test("draws and fits the trip, with a legend in words", () => {
 
   expect(latestData("routes").features).toHaveLength(2);
   expect(latestData("trip-ends").features).toHaveLength(2);
-  expect(latestData("checkpoints").features).toHaveLength(1);
+  expect(latestData("checkpoints").features).toHaveLength(2);
   expect(fakeMap.fitBounds).toHaveBeenCalledOnce();
   expect(screen.getAllByRole("listitem").map((item) => item.textContent)).toEqual([
     "Low",
@@ -103,6 +133,31 @@ test("draws and fits the trip, with a legend in words", () => {
     "Severe",
     "No Travel",
   ]);
+});
+
+test("the heat lies under the roads, routes and place names", () => {
+  render(tripMap());
+  emit("style.load");
+
+  const placements = fakeMap.addLayer.mock.calls.map(([layer, before]) => [layer.id, before]);
+  expect(placements).toContainEqual(["heat", "roads"]);
+  expect(placements).toContainEqual(["routes", "place-names"]);
+  expect(fakeMap.setLayoutProperty).toHaveBeenLastCalledWith("heat", "visibility", "visible");
+});
+
+test("moving the slider recolours the heat and nothing else", () => {
+  const risks = Array.from({ length: 49 }, (_, hour): Risk => (hour === 12 ? 4 : 0));
+  const heatmap = { ...trip.heatmap, points: [makeHeatPoint(39.74, -104.98, risks)] };
+  render(tripMap(0, { ...trip, heatmap }));
+  emit("style.load");
+  const calm = latestHeat();
+  fireEvent.change(slider(), { target: { value: "12" } });
+
+  expect(leastRed(calm)).toBe(0xf1);
+  expect(leastRed(latestHeat())).toBe(0x54);
+  expect(heatUpdates()).toHaveBeenCalledTimes(2);
+  expect(fakeMap.sources.get("routes")!.setData).toHaveBeenCalledOnce();
+  expect(fakeMap.fitBounds).toHaveBeenCalledOnce();
 });
 
 test("another selection keeps the map and its position", () => {
@@ -176,4 +231,15 @@ test("a failed tile leaves the map in place", () => {
   emit("error", { error: new Error("Tile not found") });
 
   expect(screen.queryByText(/The map could not be shown/)).not.toBeInTheDocument();
+});
+
+test("a new trip starts at the first hour again", () => {
+  const { rerender } = render(tripMap());
+  emit("style.load");
+  fireEvent.change(slider(), { target: { value: "12" } });
+  // The page clears the old trip while it plans the next one.
+  rerender(tripMap(0, null));
+  rerender(tripMap());
+
+  expect(slider()).toHaveValue("0");
 });

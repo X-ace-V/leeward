@@ -7,6 +7,7 @@ import type {
 
 import type { Route, Trip } from "../api";
 import { RISK_LEVELS, RISKS } from "../risk";
+import { addHeatLayer, setHeatVisible } from "./heatLayer";
 import { checkpointDots, collect, routeLines, tripEnds } from "./tripGeoJson";
 
 export const ROUTES = "routes";
@@ -25,8 +26,9 @@ const riskColour = [
   PAPER,
 ] as unknown as ExpressionSpecification;
 
-/** Adds the trip's layers, empty until showTrip and showSelectedRoute fill them. */
+/** Adds the trip's layers, empty until they are given something to show. */
 export function addTripLayers(map: MapLibreMap) {
+  addHeatLayer(map);
   for (const id of [ROUTES, CHECKPOINTS, TRIP_ENDS]) {
     map.addSource(id, { type: "geojson", data: collect([]) });
   }
@@ -86,6 +88,7 @@ export function addTripLayers(map: MapLibreMap) {
 
 export function showTrip(map: MapLibreMap, trip: Trip | null) {
   const routes = trip?.routes ?? [];
+  setHeatVisible(map, trip !== null);
   source(map, ROUTES).setData(routeLines(routes));
   source(map, TRIP_ENDS).setData(routes[0] ? tripEnds(routes[0]) : collect([]));
 }
