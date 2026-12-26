@@ -299,7 +299,7 @@
   /* On the lower edge of the map, which ends where the lanes begin. */
   .play-control {
     position: absolute;
-    bottom: calc(100% + 10px);
+    bottom: calc(100% + 10px + var(--legend-height));
     left: 10px;
     /* Leaves room for the zoom buttons on the other side. */
     max-width: calc(100% - 7.25rem);

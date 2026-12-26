@@ -1,5 +1,6 @@
 .results {
   --panel-padding: 1.25rem;
+  --legend-height: 2.625rem;
 
   display: flex;
   flex-direction: column;

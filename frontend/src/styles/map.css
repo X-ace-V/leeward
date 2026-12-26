@@ -1,13 +1,14 @@
 .trip-map {
   position: relative;
   /* Low enough that the lanes and the slider below it still fit on the first screen. */
-  height: max(244px, 30vh);
+  height: max(254px, 30vh);
   /* The land. The map itself is clear, so nothing changes colour when it arrives. */
   background: #fbfaf8;
   view-transition-name: map;
 }
 
 .map-canvas {
+  position: relative;
   height: 100%;
   opacity: 0;
 }
@@ -20,6 +21,70 @@
 .map-failure {
   padding: 2rem 1.5rem;
   color: var(--text-quiet);
+}
+
+.map-legend {
+  position: absolute;
+  bottom: 1rem;
+  left: 1rem;
+  padding: 0.875rem 1.125rem 1rem;
+  background: var(--surface);
+  border: 1px solid var(--line-quiet);
+  border-radius: 1rem;
+  box-shadow: var(--shadow);
+  font-size: 0.875rem;
+  line-height: 1.375rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.map-legend h2 {
+  font-size: inherit;
+  font-weight: 600;
+}
+
+.map-legend ul {
+  display: flex;
+  gap: 0.875rem;
+  padding: 0;
+  margin: 0.25rem 0 0.625rem;
+  list-style: none;
+}
+
+.map-legend li {
+  display: grid;
+  grid-template-rows: 0.875rem auto;
+  align-items: center;
+}
+
+.map-legend p {
+  color: var(--text-quiet);
+}
+
+.map-legend strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.road-sample {
+  display: block;
+  min-width: 2.75rem;
+  border-radius: 1rem;
+}
+
+.map-legend p .road-sample,
+.glow-sample {
+  display: inline-block;
+  width: 1.75rem;
+  min-width: 0;
+  margin-right: 0.625rem;
+  vertical-align: middle;
+}
+
+.glow-sample {
+  height: 0.75rem;
+  border-radius: 1rem;
+  filter: blur(3px);
+  opacity: 0.55;
 }
 
 /* Everything that moves with the time. It lies over the map and below its buttons and popups. */
@@ -102,6 +167,57 @@
 }
 
 @media (max-width: 799px) {
+  /* Below the map, as there is no room on it. */
+  .trip-map {
+    padding-bottom: var(--legend-height);
+  }
+
+  .map-legend {
+    right: 0;
+    bottom: 0;
+    left: 0;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-content: center;
+    height: var(--legend-height);
+    padding: 0 var(--panel-padding);
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    /* On the narrowest phones, five levels still fit beside each other. */
+    font-size: min(0.75rem, 3.2vw);
+    line-height: 1.125rem;
+    white-space: nowrap;
+  }
+
+  .map-legend h2,
+  .map-legend .spare {
+    display: none;
+  }
+
+  .map-legend ul {
+    gap: 0;
+    justify-content: space-between;
+    width: 100%;
+    margin: 0;
+  }
+
+  .map-legend li {
+    display: flex;
+    gap: 0.3125rem;
+  }
+
+  .road-sample {
+    min-width: 0.75rem;
+  }
+
+  .map-legend p .road-sample,
+  .glow-sample {
+    width: 1rem;
+    margin-right: 0.3125rem;
+  }
+
   /* The lower edge belongs to the buttons: play on the left, zoom on the right. */
   .trip-map .maplibregl-ctrl-top-right {
     top: auto;
