@@ -1,6 +1,11 @@
 import { useId, type ComponentProps } from "react";
 
-type FieldProps = ComponentProps<"input"> & { label: string; hint?: string; error?: string };
+type FieldProps = ComponentProps<"input"> & {
+  label: string;
+  /** For screen readers, when the field only shows this in short. */
+  hint?: string;
+  error?: string;
+};
 
 /** The input comes before its messages, so that a message never moves it. */
 export function Field({ label, hint, error, children, ...inputProps }: FieldProps) {
@@ -21,14 +26,16 @@ export function Field({ label, hint, error, children, ...inputProps }: FieldProp
         />
         {children}
       </div>
-      <div className="field-messages">
-        {error && (
-          <p id={errorId} className="error">
-            {error}
-          </p>
-        )}
-        {hint && <p id={hintId}>{hint}</p>}
-      </div>
+      {error && (
+        <p id={errorId} className="error">
+          {error}
+        </p>
+      )}
+      {hint && (
+        <p id={hintId} className="visually-hidden">
+          {hint}
+        </p>
+      )}
     </div>
   );
 }

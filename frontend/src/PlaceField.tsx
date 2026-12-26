@@ -59,51 +59,49 @@ export function PlaceField({ label, name, value, error, onChange }: PlaceFieldPr
   }
 
   return (
-    <>
-      <Field
-        label={label}
-        name={name}
-        error={problem ?? error}
-        value={text}
-        placeholder="City or address"
-        autoComplete="off"
-        role="combobox"
-        aria-autocomplete="list"
-        aria-expanded={isListShown}
-        aria-controls={listId}
-        aria-activedescendant={
-          isListShown && activeIndex >= 0 ? optionId(listId, activeIndex) : undefined
-        }
-        onChange={(event) => type(event.target.value)}
-        onKeyDown={handleKeyDown}
-        onFocus={() => setIsOpen(true)}
-        onBlur={() => setIsOpen(false)}
+    <Field
+      label={label}
+      name={name}
+      error={problem ?? error}
+      value={text}
+      placeholder="City or address"
+      autoComplete="off"
+      role="combobox"
+      aria-autocomplete="list"
+      aria-expanded={isListShown}
+      aria-controls={listId}
+      aria-activedescendant={
+        isListShown && activeIndex >= 0 ? optionId(listId, activeIndex) : undefined
+      }
+      onChange={(event) => type(event.target.value)}
+      onKeyDown={handleKeyDown}
+      onFocus={() => setIsOpen(true)}
+      onBlur={() => setIsOpen(false)}
+    >
+      <ul
+        id={listId}
+        role="listbox"
+        aria-label="Suggestions"
+        hidden={!isListShown}
+        // Keeps focus in the input, so a click lands before the list closes.
+        onMouseDown={(event) => event.preventDefault()}
       >
-        <ul
-          id={listId}
-          role="listbox"
-          aria-label="Suggestions"
-          hidden={!isListShown}
-          // Keeps focus in the input, so a click lands before the list closes.
-          onMouseDown={(event) => event.preventDefault()}
-        >
-          {places.map((place, index) => (
-            <li
-              key={index}
-              id={optionId(listId, index)}
-              role="option"
-              aria-selected={index === activeIndex}
-              onClick={() => choose(place)}
-            >
-              {place.name}
-            </li>
-          ))}
-        </ul>
-      </Field>
+        {places.map((place, index) => (
+          <li
+            key={index}
+            id={optionId(listId, index)}
+            role="option"
+            aria-selected={index === activeIndex}
+            onClick={() => choose(place)}
+          >
+            {place.name}
+          </li>
+        ))}
+      </ul>
       <p className="visually-hidden" role="status">
         {isListShown ? `${places.length} suggestions. Use the arrow keys to choose.` : problem}
       </p>
-    </>
+    </Field>
   );
 }
 
