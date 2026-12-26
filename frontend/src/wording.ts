@@ -1,4 +1,4 @@
-import type { Cause, Checkpoint, Route } from "./api";
+import type { Badge, Cause, Checkpoint, Route } from "./api";
 import { RISK_LEVELS, RISKS } from "./risk";
 
 const timeFormat = new Intl.DateTimeFormat("en-US", {
@@ -16,6 +16,14 @@ const sliderTimeFormat = new Intl.DateTimeFormat("en-US", {
   minute: "2-digit",
   timeZoneName: "short",
 });
+
+const clockTimeFormat = new Intl.DateTimeFormat("en-US", {
+  weekday: "short",
+  hour: "numeric",
+  minute: "2-digit",
+});
+
+const timeOfDayFormat = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit" });
 
 // Weaker weather than this is not worth a word. A trace of rain or snow does not wet the road.
 const LEAST_WIND_MPH = 18;
@@ -53,6 +61,21 @@ export function formatSliderTime(departure: string, hour: number): string {
   return sliderTimeFormat.format(new Date(Date.parse(departure) + hour * 3_600_000)).replace(",", "");
 }
 
+/** The weekday and the time some hours after the departure, for example "Sun 5:15 PM". */
+export function formatClockTime(departure: string, hour = 0): string {
+  return formatWeekdayTime(new Date(Date.parse(departure) + hour * 3_600_000));
+}
+
+/** For example "Arrive 9:27 PM", with the weekday if it is not the day of the departure. */
+export function describeArrival(departure: string, arrival: string, isPast: boolean): string {
+  const time = new Date(arrival);
+  const isSameDay = new Date(departure).toDateString() === time.toDateString();
+  const text = isSameDay ? timeOfDayFormat.format(time) : formatWeekdayTime(time);
+  return `${isPast ? "Arrived" : "Arrive"} ${text}`;
+}
+
+const formatWeekdayTime = (time: Date) => clockTimeFormat.format(time).replace(",", "");
+
 export function formatDuration(seconds: number): string {
   const minutes = toMinutes(seconds);
   const hours = Math.floor(minutes / 60);
@@ -84,6 +107,19 @@ export function describeRouteRisk({ worst_risk, miles_by_risk, distance_miles }:
   const worstMiles = formatWholeNumber(atLeastOne(miles_by_risk[worst_risk]));
   const share = isWholeRoute ? "all" : `${worstMiles} of`;
   return `${RISK_LEVELS[worst_risk].name} risk for ${share} ${formatMiles(distance_miles)}`;
+}
+
+/** For example "Safest" or "Safest and fastest". */
+export const describeBadges = (badges: Badge[]) =>
+  badges.map((badge, index) => (index ? badge.toLowerCase() : badge)).join(" and ");
+
+/** How a route did once its truck has arrived. Counts whole minutes, like the durations on the page. */
+export function describeFinish(route: Route, routes: Route[]): string {
+  const minutes = routes.map(({ duration_seconds }) => toMinutes(duration_seconds));
+  const fewest = Math.min(...minutes);
+  const minutesLater = toMinutes(route.duration_seconds) - fewest;
+  if (minutesLater > 0) return `${formatDuration(minutesLater * 60)} later`;
+  return minutes.filter((each) => each === fewest).length > 1 ? "Tied for first" : "First to arrive";
 }
 
 /** What the truck feels here, for example "High risk, snow 1.2 in/hr" or "Light rain". */

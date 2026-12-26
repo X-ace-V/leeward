@@ -1,15 +1,19 @@
 import { expect, test } from "vitest";
 
-import type { Checkpoint, Risk, Route } from "./api";
+import type { Badge, Checkpoint, Risk, Route } from "./api";
 import { makeCheckpoint, makeRoute } from "./testTrips";
 import {
+  describeArrival,
+  describeBadges,
   describeConditions,
+  describeFinish,
   describeMilesByRisk,
   describeRouteRisk,
   describeTimeZone,
   describeWeather,
   describeWeatherBriefly,
   describeWorstWeather,
+  formatClockTime,
   formatDuration,
   formatMiles,
   formatSliderTime,
@@ -108,4 +112,36 @@ test("a brief description leaves out the weather that there is not", () => {
   expect(describeWeatherBriefly(makeCheckpoint({ snow_in_hr: 0.3 }))).toBe(
     "wind 12 mph, snow 0.3 in/hr",
   );
+});
+
+test("the time of the clock is short and local", () => {
+  expect(formatClockTime("2026-12-28T14:00:00Z")).toBe("Mon 7:00 AM");
+  expect(formatClockTime("2026-12-28T14:00:00Z", 48.25)).toBe("Wed 7:15 AM");
+});
+
+test("an hour on the clock is a real hour when the clocks change", () => {
+  expect(formatClockTime("2027-03-14T08:00:00Z", 1)).toBe("Sun 3:00 AM");
+});
+
+test("an arrival names the weekday only on another day than the departure", () => {
+  const departure = "2026-12-28T14:00:00Z";
+  expect(describeArrival(departure, "2026-12-29T06:59:00Z", false)).toBe("Arrive 11:59 PM");
+  expect(describeArrival(departure, "2026-12-29T07:00:00Z", true)).toBe("Arrived Tue 12:00 AM");
+});
+
+test.each([
+  [[], ""],
+  [["Safest"], "Safest"],
+  [["Safest", "Fastest"], "Safest and fastest"],
+] satisfies [Badge[], string][])("badges %j read '%s'", (badges, text) => {
+  expect(describeBadges(badges)).toBe(text);
+});
+
+test.each([
+  [[120, 221], ["First to arrive", "1 h 41 min later"]],
+  // Both show as 120 minutes, so neither may win.
+  [[120.2, 119.8, 125], ["Tied for first", "Tied for first", "5 min later"]],
+])("routes of %j minutes finish as %j", (minutes, texts) => {
+  const routes = minutes.map((each) => makeRoute({ duration_seconds: each * 60 }));
+  expect(routes.map((route) => describeFinish(route, routes))).toEqual(texts);
 });
