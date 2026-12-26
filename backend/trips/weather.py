@@ -1,0 +1,111 @@
+"""Hourly forecasts from Open-Meteo."""
+
+from concurrent.futures import ThreadPoolExecutor
+from datetime import UTC, timedelta
+from itertools import batched
+
+import requests
+from django.core.cache import cache
+
+from trips.types import Point, TripError, Weather
+
+FORECAST_URL = "https://api.open-meteo.com/v1/forecast"
+TIMEOUT_SECONDS = 20
+LOCATIONS_PER_REQUEST = 100
+PARALLEL_REQUESTS = 4
+CACHE_SECONDS = 30 * 60
+HOUR = timedelta(hours=1)
+
+UNAVAILABLE = "The weather service is not responding. Please try again in a minute."
+BUSY = "The weather service is busy. Choose a wider checkpoint spacing or try again in a minute."
+INCOMPLETE = "The weather forecast for this trip is incomplete. Please try again in a few minutes."
+
+
+def fetch_forecasts(points, start, end):
+    """Forecast for each point, covering every full UTC hour from start to end."""
+    hours = _full_hours(start, end)
+    cells = {_cell(point) for point in points}
+    forecasts = _cached_forecasts(cells, hours)
+    missing = sorted(cells - forecasts.keys())
+    with ThreadPoolExecutor(PARALLEL_REQUESTS) as pool:
+        batches = batched(missing, LOCATIONS_PER_REQUEST)
+        for fetched in pool.map(lambda batch: _fetch_batch(batch, hours), batches):
+            forecasts |= fetched
+    return {point: forecasts[_cell(point)] for point in points}
+
+
+def _full_hours(start, end):
+    first = start.astimezone(UTC).replace(minute=0, second=0, microsecond=0)
+    count = -((first - end) // HOUR)  # rounds up
+    return [first + i * HOUR for i in range(count + 1)]
+
+
+def _cell(point):
+    """Centre of the 0.1 degree cell (about 7 miles) whose forecast the point shares."""
+    return Point(round(point.lat, 1), round(point.lon, 1))
+
+
+def _cache_key(cell, hours):
+    # The hours are part of the key, so an entry for other hours is never reused.
+    return f"weather:{cell.lat}:{cell.lon}:{hours[0]:%Y%m%d%H}:{hours[-1]:%Y%m%d%H}"
+
+
+def _cached_forecasts(cells, hours):
+    keys = {cell: _cache_key(cell, hours) for cell in cells}
+    found = cache.get_many(keys.values())
+    return {cell: found[key] for cell, key in keys.items() if key in found}
+
+
+def _fetch_batch(cells, hours):
+    locations = _request_locations(cells, hours)
+    if len(locations) != len(cells):
+        raise TripError(INCOMPLETE)
+    forecasts = {
+        cell: _parse_forecast(location, hours)
+        for cell, location in zip(cells, locations)
+    }
+    # Cached per batch, so a retry after a later batch fails only fetches what is missing.
+    cache.set_many({_cache_key(cell, hours): f for cell, f in forecasts.items()}, CACHE_SECONDS)
+    return forecasts
+
+
+def _request_locations(cells, hours):
+    params = {
+        "latitude": ",".join(str(cell.lat) for cell in cells),
+        "longitude": ",".join(str(cell.lon) for cell in cells),
+        "hourly": "wind_speed_10m,rain,showers,snowfall",
+        "wind_speed_unit": "mph",
+        "precipitation_unit": "inch",
+        "timeformat": "unixtime",
+        "start_hour": f"{hours[0]:%Y-%m-%dT%H:%M}",
+        "end_hour": f"{hours[-1]:%Y-%m-%dT%H:%M}",
+    }
+    try:
+        response = requests.get(FORECAST_URL, params=params, timeout=TIMEOUT_SECONDS)
+        if response.status_code == 429:
+            raise TripError(BUSY)
+        response.raise_for_status()
+        body = response.json()
+    except requests.RequestException as error:
+        raise TripError(UNAVAILABLE) from error
+    return body if isinstance(body, list) else [body]  # one location comes back bare
+
+
+def _parse_forecast(location, hours):
+    try:
+        hourly = location["hourly"]
+        if hourly["time"] != [hour.timestamp() for hour in hours]:
+            raise ValueError("Forecast hours do not match the request")
+        rows = zip(
+            hours, hourly["wind_speed_10m"], hourly["rain"], hourly["showers"], hourly["snowfall"],
+            strict=True,
+        )
+        return {hour: _parse_weather(*values) for hour, *values in rows}
+    except (KeyError, TypeError, ValueError) as error:
+        raise TripError(INCOMPLETE) from error
+
+
+def _parse_weather(wind, rain, showers, snow):
+    if not all(value >= 0 for value in (wind, rain, showers, snow)):  # a null raises TypeError
+        raise ValueError("Invalid weather value")
+    return Weather(wind_mph=wind, rain_in_hr=rain + showers, snow_in_hr=snow)

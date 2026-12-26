@@ -20,3 +20,11 @@ ROOT_URLCONF = "config.urls"
 DATABASES = {}
 USE_TZ = True
 TIME_ZONE = "UTC"
+
+# Holds weather forecasts. The default of 300 entries is too few for a long trip.
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+        "OPTIONS": {"MAX_ENTRIES": 3000},
+    }
+}
