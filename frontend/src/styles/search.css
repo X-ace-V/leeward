@@ -1,0 +1,139 @@
+.later-words {
+  animation: appear 600ms;
+}
+
+.road-card {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.25rem 1rem;
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: 1.25rem 1.5rem 1.125rem;
+  background: var(--surface);
+  border: 1px solid var(--line-quiet);
+  border-radius: 1.375rem;
+  box-shadow: var(--shadow);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  view-transition-name: trip;
+}
+
+.road-card span {
+  overflow-wrap: anywhere;
+}
+
+.road-card span:last-child {
+  text-align: right;
+}
+
+.road-card svg {
+  grid-column: 1 / -1;
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+
+.road,
+.trail {
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+/* Dots of the same size on a narrow card. */
+.road {
+  stroke: var(--line);
+  stroke-dasharray: 0.1 7;
+  vector-effect: non-scaling-stroke;
+}
+
+.town {
+  fill: var(--surface);
+  stroke: var(--text);
+  stroke-width: 2;
+}
+
+.trail {
+  stroke: var(--text);
+  stroke-dasharray: 100;
+  /* The line ends where the truck is. */
+  stroke-dashoffset: 92;
+}
+
+.small-truck {
+  offset-distance: 8%;
+  fill: var(--text);
+}
+
+.truck-body {
+  fill: var(--surface);
+  stroke: var(--text);
+}
+
+.truck-wheels {
+  stroke: var(--surface);
+}
+
+/* One truck on each road. They take turns of 3 seconds, and each fades while the next sets off. */
+.attempt {
+  animation: take-turn 9s infinite both;
+}
+
+.trail {
+  animation: draw-trail 9s cubic-bezier(0.4, 0.1, 0.6, 0.9) infinite both;
+}
+
+.small-truck {
+  animation: drive 9s cubic-bezier(0.4, 0.1, 0.6, 0.9) infinite both;
+}
+
+.attempt:nth-of-type(2),
+.attempt:nth-of-type(2) > * {
+  animation-delay: 3s;
+}
+
+.attempt:nth-of-type(3),
+.attempt:nth-of-type(3) > * {
+  animation-delay: 6s;
+}
+
+@keyframes take-turn {
+  0%,
+  36%,
+  100% {
+    opacity: 0;
+  }
+
+  3%,
+  29% {
+    opacity: 1;
+  }
+}
+
+@keyframes drive {
+  33%,
+  100% {
+    offset-distance: 90%;
+  }
+}
+
+@keyframes draw-trail {
+  33%,
+  100% {
+    stroke-dashoffset: 10;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .later-words,
+  .attempt,
+  .trail,
+  .small-truck {
+    animation: none;
+  }
+
+  /* One truck, parked at the start. */
+  .attempt:not(:first-of-type) {
+    display: none;
+  }
+}
