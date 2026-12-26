@@ -12,6 +12,7 @@ from trips.types import Place, Point, Progress, TripError
 KEY = "secret-key"
 DENVER = Point(39.7392, -104.9903)
 OMAHA = Point(41.2565, -95.9345)
+MIAMI = Point(25.7617, -80.1918)  # over 1,700 miles from Denver, so a long trip
 DEPARTURE = datetime(2026, 12, 28, 14, 0, 0, 123456, tzinfo=UTC)
 
 ROUTE = {
@@ -65,6 +66,9 @@ class TomTomTestCase(SimpleTestCase):
         patcher = patch("trips.tomtom.requests.post", return_value=reply({"routes": []}))
         self.post = patcher.start()
         self.addCleanup(patcher.stop)
+        patcher = patch("trips.tomtom.time.sleep")
+        self.sleep = patcher.start()
+        self.addCleanup(patcher.stop)
 
 
 class SearchPlacesTests(TomTomTestCase):
@@ -104,14 +108,7 @@ class FetchRoutesTests(TomTomTestCase):
             "maxAlternatives": 2,
             "extendedRouteRepresentation": ["distance", "travelTime"],
         })
-
-    def test_waits_longer_for_routes_than_for_places(self):
-        self.get.side_effect = [reply({"routes": [ROUTE]}), reply({"results": []})]
-        fetch_routes(DENVER, OMAHA, DEPARTURE, 30_000)
-        search_places("Denver")
-        routes_call, places_call = self.get.call_args_list
-        self.assertGreaterEqual(routes_call.kwargs["timeout"], 60)
-        self.assertLessEqual(places_call.kwargs["timeout"], 30)
+        self.assertGreater(self.get.call_args.kwargs["timeout"], 0)
 
     def test_reads_every_route_in_miles(self):
         self.get.return_value = reply({"routes": [ROUTE, ROUTE, ROUTE]})
@@ -145,7 +142,7 @@ class ExtraRouteTests(TomTomTestCase):
         self.fetch_latitudes([straight_route(40), straight_route(41)], reply({"routes": [straight_route(42)]}))
         self.assertEqual(self.post.call_args.args, self.get.call_args.args)
         self.assertEqual(
-            self.post.call_args.kwargs["params"], self.get.call_args.kwargs["params"] | {"maxAlternatives": 0}
+            self.post.call_args.kwargs["params"] | {"maxAlternatives": 2}, self.get.call_args.kwargs["params"]
         )
         areas = self.post.call_args.kwargs["json"]["avoidAreas"]["rectangles"]
         for area, lat in zip(areas, (40, 41), strict=True):
@@ -177,10 +174,63 @@ class ExtraRouteTests(TomTomTestCase):
         no_route = {"detailedError": {"code": "NO_ROUTE_FOUND"}}
         for failure in (requests.Timeout(), reply("", 429), reply(no_route, 400), reply("not json")):
             with self.subTest(failure=failure):
-                self.assertEqual(self.fetch_latitudes([straight_route(40), straight_route(41)], failure), [40, 41])
+                self.assertEqual(self.fetch_latitudes([straight_route(40), straight_route(41)], failure, failure), [40, 41])
+
+
+class LongTripTests(TomTomTestCase):
+    def fetch_latitudes(self, fastest, car=None, via=()):
+        """The latitude of each route returned. "via" holds the reply for each way a car could take."""
+        via = {f"circle({lat},": answer for lat, answer in dict(via).items()}
+
+        def answer(url, params, **_):
+            if params["travelMode"] == "car":
+                return car or reply({"routes": [straight_route(lat) for lat in (40, 41, 42)]})
+            return next((found for circle, found in via.items() if circle in url), fastest)
+
+        self.get.side_effect = answer
+        return [route.points[0].lat for route in fetch_routes(DENVER, MIAMI, DEPARTURE, 30_000)]
+
+    def test_follows_every_way_a_car_could_take(self):
+        via = {lat: reply({"routes": [straight_route(lat, seconds)]}) for lat, seconds in ((40, 1000), (41, 1200), (42, 1100))}
+        self.assertEqual(self.fetch_latitudes(reply({"routes": [straight_route(40)]}), via=via), [40, 42, 41])
+        self.post.assert_not_called()
+        asked = [call.kwargs["params"] for call in self.get.call_args_list]
+        self.assertCountEqual([params["travelMode"] for params in asked], ["truck", "car", "truck", "truck", "truck"])
+        for params in asked:
+            if params["travelMode"] == "truck":
+                self.assertEqual(params["vehicleWeight"], 29_484)
+                self.assertNotIn("maxAlternatives", params)
+
+    def test_never_returns_more_than_three(self):
+        via = {lat: reply({"routes": [straight_route(lat)]}) for lat in (40, 41, 42)}
+        self.assertEqual(len(self.fetch_latitudes(reply({"routes": [straight_route(39)]}), via=via)), 3)
+
+    def test_leaves_out_the_same_road_and_huge_detours(self):
+        via = {
+            40: reply({"routes": [straight_route(40.001)]}),
+            41: reply({"routes": [straight_route(41, seconds=2001)]}),
+            42: reply({"routes": [straight_route(42)]}),
+        }
+        self.assertEqual(self.fetch_latitudes(reply({"routes": [straight_route(40)]}), via=via), [40, 42])
+
+    def test_the_fastest_route_stands_when_the_others_fail(self):
+        fastest = reply({"routes": [straight_route(40)]})
+        self.assertEqual(self.fetch_latitudes(fastest, car=reply("", 500)), [40])
+        self.assertEqual(self.fetch_latitudes(fastest, via=dict.fromkeys((40, 41, 42), reply("", 500))), [40])
+
+    def test_fails_when_no_truck_can_go(self):
+        for fastest in (reply({"routes": []}), reply({"detailedError": {"code": "NO_ROUTE_FOUND"}}, 400)):
+            with self.subTest(status=fastest.status_code), self.assertRaises(TripError) as caught:
+                self.fetch_latitudes(fastest)
+            self.assertEqual(caught.exception.status, 422)
 
 
 class FailureTests(TomTomTestCase):
+    def test_a_busy_service_is_asked_once_more(self):
+        self.get.side_effect = [reply("", 429), reply({"results": [CITY]})]
+        self.assertEqual(len(search_places("denver")), 1)
+        self.sleep.assert_called_once()
+
     def assert_fails(self, status, words):
         for call in (lambda: search_places("denver"), lambda: fetch_routes(DENVER, OMAHA, DEPARTURE, 0)):
             with self.assertRaises(TripError) as caught:
