@@ -24,7 +24,8 @@ export class MapBoundary extends Component<MapBoundaryProps, MapBoundaryState> {
     if (!this.state.hasFailed) return this.props.children;
     return (
       <p className="map-failure">
-        The map could not be shown. Your answer and weather checks still work without it.
+        The map could not be shown. Reload the page to try again. Your answer and weather checks still work
+        without it.
       </p>
     );
   }

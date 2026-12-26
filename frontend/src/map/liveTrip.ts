@@ -82,6 +82,13 @@ export function createLiveTrip(
     if (hasMoved) paint();
   };
 
+  /** A map that had to start again has its layers back, but not the light on them. */
+  const handleRestart = () => {
+    litHour = undefined;
+    updateGlow();
+  };
+
+  map.on("style.load", handleRestart);
   map.on("move", handleMove);
   map.on("render", handleRender);
   const unsubscribe = clock.subscribe(handleTime);
@@ -92,6 +99,7 @@ export function createLiveTrip(
   return {
     remove() {
       unsubscribe();
+      map.off("style.load", handleRestart);
       map.off("move", handleMove);
       map.off("render", handleRender);
       rings.remove();

@@ -33,7 +33,8 @@ export function useMap() {
     // leave a map that still works.
     const handleStyleError = ({ error }: ErrorEvent) => setStyleError(error);
     newMap.on("error", handleStyleError);
-    newMap.on("style.load", () => {
+    // Once, because the map restores its own layers when the browser has taken its drawing space away.
+    newMap.once("style.load", () => {
       newMap.off("error", handleStyleError);
       addTripLayers(newMap);
       setMap(newMap);

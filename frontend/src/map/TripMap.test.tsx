@@ -40,7 +40,13 @@ const { fakeMap, createMap } = vi.hoisted(() => {
     project: ([lon, lat]: [number, number]) => ({ x: (lon + 110) * 40, y: (50 - lat) * 40 }),
     fitBounds: vi.fn(),
     remove: vi.fn(),
-    once: vi.fn(),
+    once: vi.fn((type: string, listener: Listener) => {
+      const listenOnce: Listener = (event) => {
+        listeners.get(type)?.delete(listenOnce);
+        listener(event);
+      };
+      fakeMap.on(type, listenOnce);
+    }),
     isMoving: () => false,
     setFeatureState: vi.fn(),
     setPaintProperty: vi.fn(),
@@ -208,6 +214,20 @@ test("after the last hour of the forecast nothing glows", () => {
   expect(isGlowVisible()).toBe(false);
 });
 
+test("a map that had to start again gets its light back", () => {
+  const clock = createTripClock(stormyTrip);
+  render(tripMap(0, stormyTrip, clock));
+  emit("style.load");
+  act(() => clock.setHour(12));
+  const layers = fakeMap.addLayer.mock.calls.length;
+  const lit = glowUpdates().at(-1);
+  fakeMap.setFeatureState.mockClear();
+  emit("style.load");
+
+  expect(fakeMap.addLayer).toHaveBeenCalledTimes(layers);
+  expect(glowUpdates()).toContainEqual(lit);
+});
+
 test("another selection keeps the map and its position, and does not start the time anew", () => {
   const clock = createTripClock(stormyTrip);
   const { rerender } = render(tripMap(0, stormyTrip, clock));
@@ -220,7 +240,7 @@ test("another selection keeps the map and its position, and does not start the t
   expect(glowUpdates()).toHaveLength(updates);
   expect(createMap).toHaveBeenCalledOnce();
   expect(fakeMap.fitBounds).toHaveBeenCalledOnce();
-  expect(fakeMap.once).toHaveBeenCalledOnce();
+  expect(fakeMap.once.mock.calls.filter(([type]) => type === "idle")).toHaveLength(1);
 });
 
 test("a trip that is gone leaves nothing behind that listens", () => {

@@ -8,6 +8,7 @@ export function createArrivalRings(map: MapLibreMap) {
 
   return {
     open(place: LonLat) {
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
       const element = document.createElement("div");
       element.className = "arrival-ring";
       element.append(document.createElement("div"));
