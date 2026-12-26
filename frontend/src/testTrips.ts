@@ -1,4 +1,4 @@
-import type { Checkpoint, Route, Trip } from "./api";
+import type { Checkpoint, Heatmap, Risk, Route, Trip } from "./api";
 
 export function makeCheckpoint(changes: Partial<Checkpoint> = {}): Checkpoint {
   return {
@@ -35,6 +35,19 @@ export function makeRoute(changes: Partial<Route> = {}): Route {
   };
 }
 
+/** Weather that stays the same for all 49 hours, unless given for each hour. */
+export function makeHeatPoint(
+  lat: number,
+  lon: number,
+  risks: Risk[] = Array<Risk>(49).fill(0),
+): Heatmap["points"][number] {
+  return { lat, lon, risks };
+}
+
 export function makeTrip(routes: Route[], changes: Partial<Trip> = {}): Trip {
-  return { can_travel: true, routes, heatmap: { start: "", points: [] }, ...changes };
+  const heatmap = {
+    start: "2026-12-28T14:00:00Z",
+    points: [makeHeatPoint(39.74, -104.98), makeHeatPoint(41.26, -95.93)],
+  };
+  return { can_travel: true, routes, heatmap, ...changes };
 }
