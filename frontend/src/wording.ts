@@ -17,6 +17,18 @@ export function formatTime(isoTime: string): string {
   return timeFormat.format(new Date(isoTime));
 }
 
+/** The slider counts from the start of the forecast, which is when the truck leaves. */
+export function describeForecastHour(hour: number): string {
+  if (hour === 0) return "Weather risk when you leave";
+  return `Weather risk ${hour} ${hour === 1 ? "hour" : "hours"} after you leave`;
+}
+
+export function formatForecastTime(start: string, hour: number): string {
+  const time = new Date(start);
+  time.setUTCHours(time.getUTCHours() + hour);
+  return formatTime(time.toISOString());
+}
+
 export function formatDuration(seconds: number): string {
   const minutes = toMinutes(seconds);
   const hours = Math.floor(minutes / 60);

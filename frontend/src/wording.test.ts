@@ -3,11 +3,13 @@ import { describe, expect, test } from "vitest";
 import type { Route } from "./api";
 import { makeCheckpoint, makeRoute } from "./testTrips";
 import {
+  describeForecastHour,
   describeMilesByRisk,
   describeWeather,
   describeWorstWeather,
   explainChoice,
   formatDuration,
+  formatForecastTime,
   formatMiles,
   formatTime,
 } from "./wording";
@@ -89,4 +91,21 @@ describe("why a route was chosen", () => {
   test("a tie", () => {
     expect(explain({}, {})).toMatch(/^Route 2 is just as good/);
   });
+});
+
+test.each([
+  [0, "Weather risk when you leave"],
+  [1, "Weather risk 1 hour after you leave"],
+  [12, "Weather risk 12 hours after you leave"],
+])("hour %i of the forecast is described in words", (hour, words) => {
+  expect(describeForecastHour(hour)).toBe(words);
+});
+
+test("a forecast hour is shown in local time", () => {
+  expect(formatForecastTime("2026-12-28T14:00:00Z", 0)).toBe("Mon, Dec 28, 7:00 AM MST");
+  expect(formatForecastTime("2026-12-28T14:00:00Z", 48)).toBe("Wed, Dec 30, 7:00 AM MST");
+});
+
+test("a forecast hour is a real hour later when the clocks change", () => {
+  expect(formatForecastTime("2027-03-14T08:00:00Z", 1)).toBe("Sun, Mar 14, 3:00 AM MDT");
 });
