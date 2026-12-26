@@ -6,8 +6,17 @@ html {
 /* The height is set here, so that nothing moves when the scene arrives. */
 .scene {
   position: relative;
+  /* Keeps the lettering above the page's own background. */
+  isolation: isolate;
   height: 196px;
   overflow: hidden;
+  view-transition-name: scene;
+}
+
+.lettering {
+  position: absolute;
+  z-index: -1;
+  view-transition-name: name;
 }
 
 /* Stays in the middle while the window changes its size. */

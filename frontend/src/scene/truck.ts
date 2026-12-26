@@ -5,8 +5,14 @@ import type { Frame } from "./pen";
 import type { Box } from "./sky";
 import { FINENESS, drawBody, inInches } from "./truckBody";
 import { paintShadow } from "./truckPainting";
-import { LONG_TRUCK, SHORT_TRUCK, TRUCK_FRONT, TRUCK_HEIGHT, TYRE_RADIUS, hullOf } from "./truckShape";
+import { LONG_TRUCK, SHORT_TRUCK, TRUCK_FRONT, TRUCK_HEIGHT, TYRE_RADIUS, hullOf, letteringOf } from "./truckShape";
 import { createWheel } from "./truckWheel";
+
+export interface Lettering {
+  left: number;
+  foot: number;
+  width: number;
+}
 
 interface Truck {
   /** From the back of the trailer to the front bumper, and from the ground to the roof, in CSS pixels. */
@@ -14,6 +20,8 @@ interface Truck {
   height: number;
   /** The boxes that it fills, measured from the same corner. */
   hull: Box[];
+  /** The left end, the foot and the width of the name on the trailer, measured from the same corner. */
+  lettering: Lettering;
   /** (left, top) is the corner of that box. Distance is how far the truck has driven, in CSS pixels. */
   draw(context: CanvasRenderingContext2D, left: number, top: number, time: number, distance: number): void;
 }
@@ -50,6 +58,7 @@ export function createTruck(width: number, wantedCellWidth: number, short: boole
   const shadow = toneLayer(inInches({ ...frame, ground: 0 }, (context) => paintShadow(context, shape)), () => {}, shadowGrid);
   const radius = TYRE_RADIUS * scale;
   const wheel = createWheel(radius, cellWidth / FINENESS, shape.simple);
+  const lettering = letteringOf(shape);
 
   return {
     width,
@@ -60,6 +69,11 @@ export function createTruck(width: number, wantedCellWidth: number, short: boole
       top: height - roof * scale,
       bottom: height,
     })),
+    lettering: {
+      left: (lettering.left + shape.trailerLength) * scale,
+      foot: height - lettering.foot * scale,
+      width: lettering.width * scale,
+    },
     draw(context, left, top, time, distance) {
       const bodyLeft = onPixel(left - MARGIN * cellWidth);
       const ground = onPixel(top + height);

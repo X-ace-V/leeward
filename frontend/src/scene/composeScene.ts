@@ -4,7 +4,7 @@ import { mix, smoothstep } from "./noise";
 import { createPineRow } from "./pines";
 import { createRoad } from "./road";
 import { drawEndless } from "./sprites";
-import { createTruck } from "./truck";
+import { type Lettering, createTruck } from "./truck";
 import { paperWith } from "./veil";
 import { createWeather } from "./weather";
 
@@ -17,11 +17,15 @@ const SMALL_BELOW = 700;
 /** How softly the clear air around the truck begins. */
 const MIST_REACH = 34;
 
-/** Draws the scene at a time in seconds, after the truck has driven a distance in CSS pixels. */
-export type DrawScene = (time: number, distance: number) => void;
+export interface ComposedScene {
+  /** Draws the scene at a time in seconds, after the truck has driven a distance in CSS pixels. */
+  draw(time: number, distance: number): void;
+  /** Where the name on the trailer is, in CSS pixels from the corner of the scene. */
+  lettering: Lettering;
+}
 
 /** Prepares every picture for this size, which takes about a tenth of a second. Drawing is quick. */
-export function composeScene(context: CanvasRenderingContext2D, width: number, height: number): DrawScene {
+export function composeScene(context: CanvasRenderingContext2D, width: number, height: number): ComposedScene {
   const small = width < SMALL_BELOW;
   const ground = height - (small ? 24 : 32);
 
@@ -45,7 +49,7 @@ export function composeScene(context: CanvasRenderingContext2D, width: number, h
   const weather = createWeather({ width, small, hull, left, right: left + truck.width, roof: hull[0]!.top, floor: ground - 6 });
   const clearing = createClearing(left, top, truck.width, width, height);
 
-  return (time, distance) => {
+  function draw(time: number, distance: number) {
     const verge = ground - 8;
     context.clearRect(0, 0, width, height);
     drawEndless(context, far, ground - far.height, distance * FAR_PACE, width);
@@ -57,7 +61,10 @@ export function composeScene(context: CanvasRenderingContext2D, width: number, h
     road.drawSurface(context, ground, distance, width);
     fadeSides(context, width, height);
     truck.draw(context, left, top, time, distance);
-  };
+  }
+
+  const { lettering } = truck;
+  return { draw, lettering: { ...lettering, left: left + lettering.left, foot: top + lettering.foot } };
 }
 
 /** White mist around the truck, so that nothing shows between its wheels, touches its outline or peeps over its roof. */

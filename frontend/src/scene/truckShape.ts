@@ -151,10 +151,15 @@ export function lightsOf({ trailerLength, simple }: TruckShape): [x: number, y: 
   return simple ? [roof[0]!, roof[2]!, tail] : [...roof, tail, [-trailerLength * 0.5, 52], [-6, 52]];
 }
 
-/** The name, in the middle of the trailer's side. */
-export function logotypeOf({ trailerLength, simple }: TruckShape): Logotype {
+/** Where the name stands: in the middle of the trailer's side. */
+export function letteringOf({ trailerLength, simple }: TruckShape): { left: number; foot: number; width: number } {
   const margin = simple ? 10 : 26;
-  return logotypeAt(margin - trailerLength, simple ? 97 : 86, trailerLength - 2 * margin);
+  return { left: margin - trailerLength, foot: simple ? 97 : 86, width: trailerLength - 2 * margin };
+}
+
+export function logotypeOf(shape: TruckShape): Logotype {
+  const { left, foot, width } = letteringOf(shape);
+  return logotypeAt(left, foot, width);
 }
 
 /** The boxes that the truck fills, each as its two ends and its top. */

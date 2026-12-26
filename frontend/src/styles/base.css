@@ -34,17 +34,26 @@ dd {
   outline-offset: 2px;
 }
 
+.wordmark {
+  display: block;
+  width: 100%;
+  overflow: visible;
+  fill: var(--text);
+}
+
 h1 {
-  /* As wide as its text, so that it glides from the landing page to the panel. */
-  width: fit-content;
+  width: 10rem;
   view-transition-name: name;
-  font-size: 1.5rem;
-  font-weight: 600;
-  line-height: 1.2;
 }
 
 .error {
   color: var(--error);
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
 }
 
 .visually-hidden {

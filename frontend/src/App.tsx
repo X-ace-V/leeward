@@ -9,6 +9,7 @@ import { TripForm } from "./TripForm";
 import { TripRoutes } from "./TripRoutes";
 import { TripSummary } from "./TripSummary";
 import { withViewTransition } from "./viewTransition";
+import { Wordmark } from "./Wordmark";
 
 type PlannedTrip = { request: TripRequest; trip: Trip };
 
@@ -61,10 +62,12 @@ export function App() {
 
   return (
     <>
-      {isLanding && <Scene />}
+      {isLanding && <Scene isHurrying={isPlanning} />}
       <main className={isLanding ? "landing" : "results"}>
         <div className="trip-panel">
-          <h1 className={isLanding ? "visually-hidden" : undefined}>Leeward</h1>
+          <h1 className={isLanding ? "visually-hidden" : undefined}>
+            <Wordmark />
+          </h1>
           {isLanding && (
             <p className="intro">Find the safest truck route for the weather on your trip.</p>
           )}

@@ -14,8 +14,70 @@
   animation-fill-mode: both;
 }
 
-/* The form and its summary have different shapes, so they move without stretching. */
+/* The form, the road card and the summary are one card that changes its shape. What is on it does not stretch. */
+::view-transition-group(trip) {
+  background: var(--surface);
+  border-radius: 1.375rem;
+  box-shadow: var(--shadow);
+}
+
 ::view-transition-old(trip),
 ::view-transition-new(trip) {
-  width: auto;
+  height: 100%;
+  object-fit: none;
+  object-position: top;
+  overflow: clip;
+}
+
+/* The routes come and go on a map that stays, so here the old and the new do not take turns. */
+::view-transition-old(map),
+::view-transition-new(map) {
+  animation-duration: 450ms;
+  animation-delay: 0s;
+}
+
+/* The first map waits until the truck is gone. */
+::view-transition-new(map):only-child {
+  animation-delay: 150ms;
+}
+
+/* The scene drives on while the page changes, so only its live picture shows. */
+::view-transition-old(scene) {
+  display: none;
+}
+
+::view-transition-new(scene) {
+  animation: none;
+}
+
+/* It leaves with the first page, quickly, so that its lettering is not seen twice. */
+::view-transition-old(scene):only-child {
+  display: block;
+  animation-duration: 120ms;
+}
+
+/* It was scrolled out of sight before. */
+::view-transition-new(scene):only-child {
+  animation: appear 300ms;
+}
+
+/* The large lettering shrinks sharply; the small one would start out blurred. */
+::view-transition-group(name) {
+  z-index: 1;
+  /* The truck is half gone when its lettering leaves. */
+  animation-duration: 370ms;
+  animation-delay: 80ms;
+  animation-fill-mode: both;
+}
+
+::view-transition-old(name) {
+  animation: none;
+}
+
+::view-transition-new(name) {
+  display: none;
+}
+
+::view-transition-new(name):only-child {
+  display: block;
 }
