@@ -139,7 +139,6 @@ class WeatherTests(SimpleTestCase):
             (requests.Timeout(), UNAVAILABLE),
             (requests.ConnectionError(), UNAVAILABLE),
             (reply({}, 500), UNAVAILABLE),
-            (reply({"error": True}, 400), UNAVAILABLE),
             (not_json, UNAVAILABLE),
             (reply({"error": True}, 429), BUSY),
         ]
@@ -147,6 +146,13 @@ class WeatherTests(SimpleTestCase):
             with self.subTest(failure=failure):
                 self.get.side_effect = [failure]
                 self.assert_fails(message)
+
+    def test_trip_past_the_forecast_asks_for_an_earlier_departure(self):
+        self.reply_with({"error": True}, 400)
+        with self.assertRaises(TripError) as caught:
+            fetch_forecasts([DENVER], START, END)
+        self.assertEqual(caught.exception.status, 400)
+        self.assertIn("leave sooner", str(caught.exception))
 
     def test_retry_keeps_the_batches_that_succeeded(self):
         points = [Point(float(lat), -100.0) for lat in range(25, 50)]

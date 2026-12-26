@@ -18,6 +18,7 @@ HOUR = timedelta(hours=1)
 
 UNAVAILABLE = "The weather service is not responding. Please try again in a minute."
 BUSY = "The weather service is busy. Choose a wider checkpoint spacing or try again in a minute."
+PAST_FORECAST = "This trip runs past the end of the weather forecast. Please leave sooner."
 INCOMPLETE = "The weather forecast for this trip is incomplete. Please try again in a few minutes."
 
 
@@ -84,6 +85,8 @@ def _request_locations(cells, hours):
         response = requests.get(FORECAST_URL, params=params, timeout=TIMEOUT_SECONDS)
         if response.status_code == 429:
             raise TripError(BUSY)
+        if response.status_code == 400:  # hours past the forecast are the only bad request we can send
+            raise TripError(PAST_FORECAST, 400)
         response.raise_for_status()
         body = response.json()
     except requests.RequestException as error:

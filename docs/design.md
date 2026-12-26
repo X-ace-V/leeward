@@ -27,6 +27,8 @@ Only `tomtom.py` and `weather.py` use the network. Tests replace their HTTP call
   Each one stands for the road halfway to its neighbours, so checkpoint miles add up to the route length.
 - **ETAs** use TomTom's travel time along the route, not an average speed. Rest stops are not included.
 - **Weather hour:** the first full hour at or after the ETA, since hourly rain and snow cover the hour before.
+- **Shared weather:** places in the same 0.1 degree cell (about 7 miles) share one forecast, taken at
+  the middle of the cell. This saves calls to Open-Meteo.
 - **Missing weather** is an error. It never counts as Low.
 - **Ranking**, lowest first: No Travel miles, Severe miles, High miles, average risk, travel time.
   Miles are rounded to whole miles and average risk (weighted by miles) to one decimal, so tiny
@@ -39,7 +41,9 @@ Only `tomtom.py` and `weather.py` use the network. Tests replace their HTTP call
   still cross a square when no other road is practical. We leave out such a route, or one that takes over
   twice the first route's time, and show fewer than three.
 - **Borders:** every request asks TomTom to avoid border crossings. It still crosses when the trip needs it.
-- **Departure** must be from now to 12 days ahead, so the trip and heatmap fit the 16-day forecast.
+- **Departure** must be from now to 12 days ahead, so the heatmap always fits the forecast, which ends at
+  23:00 UTC 15 days from today. A drive of about three days or more that leaves near the limit can run
+  past that end. The app then asks the driver to leave sooner.
 - **Heatmap** hours 0 to 48 count from the first full hour at or after departure (`heatmap.start`).
   It reuses the checkpoint forecasts, so it costs no extra calls. Its points are rounded to 2 decimals
   (about half a mile), so routes that share a road share points.
