@@ -24,24 +24,15 @@ test("the answer comes first and takes the focus", () => {
   expect(arrival).toHaveTextContent("Mon, Dec 28, 4:00 PM MST");
   expect(drive).toHaveTextContent("9 h, 540 miles");
   expect(worstWeather).toHaveTextContent("Low risk all the way.");
-  expect(reason).toHaveTextContent("It has fewer miles of High risk than Route 2");
+  expect(reason).toHaveTextContent("It is the fastest.");
 });
 
-test("a single route is still an answer", () => {
-  render(<TripAnswer trip={makeTrip([windy])} />);
-
-  expect(screen.getByRole("heading", { name: "Take Route 1." })).toBeInTheDocument();
-  expect(screen.getByText("It is the only truck route we found.")).toBeInTheDocument();
-});
-
-test.each([
-  [[dangerous], "The only route goes through weather"],
-  [[dangerous, dangerous, dangerous], "Every route goes through weather"],
-])("says not to go, and recommends nothing", (routes, reason) => {
-  render(<TripAnswer trip={makeTrip(routes, { can_travel: false })} />);
+test("says not to go, and recommends nothing", () => {
+  const reason = "Every route goes through weather that is too dangerous.";
+  render(<TripAnswer trip={makeTrip([dangerous, dangerous], { can_travel: false, reason })} />);
 
   expect(screen.getByRole("heading", { name: "Do not drive this trip." })).toBeInTheDocument();
-  expect(screen.getByText(new RegExp(reason))).toBeInTheDocument();
+  expect(screen.getByText(reason)).toBeInTheDocument();
   expect(screen.getByText(/No Travel risk, first near mile 120/)).toBeInTheDocument();
   expect(screen.queryByText(/Take Route/)).not.toBeInTheDocument();
   expect(screen.queryByText("Why this one")).not.toBeInTheDocument();

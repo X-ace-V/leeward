@@ -1,14 +1,15 @@
-import { describe, expect, test } from "vitest";
+import { expect, test } from "vitest";
 
-import type { Route } from "./api";
+import type { Checkpoint, Risk, Route } from "./api";
 import { makeCheckpoint, makeRoute } from "./testTrips";
 import {
+  describeConditions,
   describeMilesByRisk,
+  describeRouteRisk,
   describeTimeZone,
   describeWeather,
   describeWeatherBriefly,
   describeWorstWeather,
-  explainChoice,
   formatDuration,
   formatMiles,
   formatSliderTime,
@@ -69,39 +70,29 @@ test("the worst weather is the first place at the highest level", () => {
   expect(describeWorstWeather(makeRoute())).toBe("Low risk all the way.");
 });
 
-describe("why a route was chosen", () => {
-  const explain = (best: Partial<Route>, next: Partial<Route>) =>
-    explainChoice([makeRoute(best), makeRoute(next)]);
+test.each([
+  [2, [340, 50, 159.6, 0, 0], 549.6, "High risk for 160 of 550 miles"],
+  [3, [1999.8, 0, 0, 0.2, 0], 2000, "Severe risk for 1 of 2,000 miles"],
+  [1, [0.2, 542, 0, 0, 0], 542.2, "Moderate risk for 542 of 542 miles"],
+  [1, [0, 542.1, 0, 0, 0], 542.1, "Moderate risk for all 542 miles"],
+  [0, [542.1, 0, 0, 0, 0], 542.1, "Low risk for all 542 miles"],
+] satisfies [Risk, Route["miles_by_risk"], number, string][])(
+  "a route with worst risk %i over %j miles",
+  (worst_risk, miles_by_risk, distance_miles, text) => {
+    expect(describeRouteRisk(makeRoute({ worst_risk, miles_by_risk, distance_miles }))).toBe(text);
+  },
+);
 
-  test("there was only one", () => {
-    expect(explainChoice([makeRoute()])).toBe("It is the only truck route we found.");
-  });
-
-  test.each([
-    ["No Travel", [0, 0, 0, 9, 0], [0, 0, 0, 0, 0.2], "0 instead of 1"],
-    ["Severe", [0, 0, 80, 5, 0], [0, 0, 0, 25, 0], "5 instead of 25"],
-    ["High", [0, 90, 12, 5, 0], [0, 0, 40, 5, 0], "12 instead of 40"],
-  ] as const)("fewer miles of %s risk", (name, best, next, numbers) => {
-    expect(explain({ miles_by_risk: [...best] }, { miles_by_risk: [...next] })).toBe(
-      `It has fewer miles of ${name} risk than Route 2, the next best: ${numbers}.`,
-    );
-  });
-
-  test("lower average risk, even if slower", () => {
-    const best = { average_risk: 0.2, duration_seconds: 40_000 };
-    expect(explain(best, { average_risk: 0.4 })).toMatch(/^It has a lower average risk/);
-  });
-
-  test("faster, when the risk only differs by a hair", () => {
-    const next = { average_risk: 0.2, duration_seconds: 9 * 3600 + 25 * 60 };
-    expect(explain({ average_risk: 0.24 }, next)).toBe(
-      "It is 25 min faster than Route 2, the next best, and the weather risk is about the same.",
-    );
-  });
-
-  test("a tie", () => {
-    expect(explain({}, {})).toMatch(/^Route 2 is just as good/);
-  });
+test.each([
+  [{ risk: 2, cause: "snow", snow_in_hr: 1.2, wind_mph: 30 }, "High risk, snow 1.2 in/hr"],
+  [{ risk: 1, cause: "rain", rain_in_hr: 0.12 }, "Moderate risk, rain 0.12 in/hr"],
+  [{ risk: 4, cause: "wind", wind_mph: 58 }, "No Travel risk, wind 58 mph"],
+  [{ snow_in_hr: 0.02, rain_in_hr: 0.05, wind_mph: 20 }, "Light snow"],
+  [{ snow_in_hr: 0.01, rain_in_hr: 0.01, wind_mph: 20 }, "Light rain"],
+  [{ rain_in_hr: 0.009, wind_mph: 18 }, "Light wind"],
+  [{ wind_mph: 17.9 }, "Calm"],
+] satisfies [Partial<Checkpoint>, string][])("conditions %j are '%s'", (weather, text) => {
+  expect(describeConditions(makeCheckpoint(weather))).toBe(text);
 });
 
 test("the slider's time is short and local", () => {

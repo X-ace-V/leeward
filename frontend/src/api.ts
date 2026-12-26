@@ -13,23 +13,30 @@ export type TripRequest = {
 /** 0 Low, 1 Moderate, 2 High, 3 Severe, 4 No Travel */
 export type Risk = 0 | 1 | 2 | 3 | 4;
 
+/** The condition that sets a risk level. */
+export type Cause = "wind" | "rain" | "snow";
+
+export type Badge = "Safest" | "Fastest";
+
 export type Checkpoint = {
   lat: number;
   lon: number;
   mile: number;
   eta: string;
   risk: Risk;
+  /** Null when the risk is Low. */
+  cause: Cause | null;
   wind_mph: number;
   rain_in_hr: number;
   snow_in_hr: number;
 };
 
 export type Route = {
+  badges: Badge[];
   distance_miles: number;
   duration_seconds: number;
   arrival: string;
   worst_risk: Risk;
-  average_risk: number;
   /** Miles at each risk level, indexed by Risk. */
   miles_by_risk: [number, number, number, number, number];
   points: [lat: number, lon: number][];
@@ -38,12 +45,17 @@ export type Route = {
 
 export type Heatmap = {
   start: string;
-  /** Each point has one risk per hour, from hour 0 to hour 48. */
-  points: { lat: number; lon: number; risks: Risk[] }[];
+  /**
+   * Each point has one risk per hour, from hour 0 to hour 48. Its causes are one letter per hour:
+   * w for wind, r for rain, s for snow, - for Low risk.
+   */
+  points: { lat: number; lon: number; risks: Risk[]; causes: string }[];
 };
 
 export type Trip = {
   can_travel: boolean;
+  /** Why to take the best route, or why not to drive at all. */
+  reason: string;
   /** Best route first. */
   routes: Route[];
   heatmap: Heatmap;

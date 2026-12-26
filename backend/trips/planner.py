@@ -78,7 +78,6 @@ def _describe_route(route, departure, score):
         "arrival": _utc_text(_arrival(route, departure)),
         "worst_risk": score.worst_risk,
         # Not rounded, so the page can round them exactly as the ranking did.
-        "average_risk": score.average_risk,
         "miles_by_risk": score.miles_by_risk,
         "points": [_rounded(point, MAP_DECIMALS) for point in simplify(route.points)],
     }

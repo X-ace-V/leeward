@@ -1,4 +1,4 @@
-import type { Checkpoint, Risk, Route } from "./api";
+import type { Cause, Checkpoint, Route } from "./api";
 import { RISK_LEVELS, RISKS } from "./risk";
 
 const timeFormat = new Intl.DateTimeFormat("en-US", {
@@ -16,6 +16,11 @@ const sliderTimeFormat = new Intl.DateTimeFormat("en-US", {
   minute: "2-digit",
   timeZoneName: "short",
 });
+
+// Weaker weather than this is not worth a word. A trace of rain or snow does not wet the road.
+const LEAST_WIND_MPH = 18;
+const LEAST_RAIN_IN_HR = 0.01;
+const LEAST_SNOW_IN_HR = 0.02;
 
 export const routeName = (index: number) => `Route ${index + 1}`;
 
@@ -73,6 +78,28 @@ export function describeMilesByRisk({ miles_by_risk }: Route): string {
     .join(", ");
 }
 
+/** The miles at the worst level, for example "High risk for 160 of 550 miles". */
+export function describeRouteRisk({ worst_risk, miles_by_risk, distance_miles }: Route): string {
+  const isWholeRoute = miles_by_risk.every((miles, risk) => risk === worst_risk || miles === 0);
+  const worstMiles = formatWholeNumber(atLeastOne(miles_by_risk[worst_risk]));
+  const share = isWholeRoute ? "all" : `${worstMiles} of`;
+  return `${RISK_LEVELS[worst_risk].name} risk for ${share} ${formatMiles(distance_miles)}`;
+}
+
+/** What the truck feels here, for example "High risk, snow 1.2 in/hr" or "Light rain". */
+export function describeConditions(checkpoint: Checkpoint): string {
+  const { risk, cause, wind_mph, rain_in_hr, snow_in_hr } = checkpoint;
+  if (cause) return `${RISK_LEVELS[risk].name} risk, ${describeCause(cause, checkpoint)}`;
+  if (snow_in_hr >= LEAST_SNOW_IN_HR) return "Light snow";
+  if (rain_in_hr >= LEAST_RAIN_IN_HR) return "Light rain";
+  return wind_mph >= LEAST_WIND_MPH ? "Light wind" : "Calm";
+}
+
+function describeCause(cause: Cause, { wind_mph, rain_in_hr, snow_in_hr }: Checkpoint): string {
+  if (cause === "wind") return `wind ${wind_mph} mph`;
+  return `${cause} ${cause === "rain" ? rain_in_hr : snow_in_hr} in/hr`;
+}
+
 /** Numbers are not rounded here, so that they never seem to contradict the risk level. */
 export function describeWeather({ wind_mph, rain_in_hr, snow_in_hr }: Checkpoint): string {
   const rain = rain_in_hr > 0 ? `rain ${rain_in_hr} in/hr` : "no rain";
@@ -95,44 +122,9 @@ export function describeWorstWeather({ worst_risk, checkpoints }: Route): string
   return `${place} on ${formatTime(worst.eta)}. ${describeWeather(worst)}.`;
 }
 
-/**
- * Compares the best route with the next one, in the order the server ranks them.
- * It names the next best route only, because a lower one can win on a later rule.
- */
-export function explainChoice([best, next]: Route[]): string {
-  if (!best || !next) return "It is the only truck route we found.";
-
-  const decidingRisk = ([4, 3, 2] as const).find(
-    (risk) => rankedMiles(best, risk) < rankedMiles(next, risk),
-  );
-  if (decidingRisk) {
-    const [fewer, more] = [best, next].map((route) =>
-      formatWholeNumber(rankedMiles(route, decidingRisk)),
-    );
-    const { name } = RISK_LEVELS[decidingRisk];
-    return `It has fewer miles of ${name} risk than Route 2, the next best: ${fewer} instead of ${more}.`;
-  }
-  if (toTenths(best.average_risk) < toTenths(next.average_risk)) {
-    return "It has a lower average risk than Route 2, the next best, and no more miles of High or Severe risk.";
-  }
-  const minutesSaved = toMinutes(next.duration_seconds) - toMinutes(best.duration_seconds);
-  if (minutesSaved > 0) {
-    const timeSaved = formatDuration(minutesSaved * 60);
-    return `It is ${timeSaved} faster than Route 2, the next best, and the weather risk is about the same.`;
-  }
-  return "Route 2 is just as good: the weather risk and driving time are about the same.";
-}
-
-/** Rounded as the server does for ranking, so the explanation matches the order. */
-function rankedMiles(route: Route, risk: Risk): number {
-  const miles = route.miles_by_risk[risk];
-  return risk >= 3 ? atLeastOne(miles) : Math.round(miles);
-}
-
 /** A short stretch of bad weather must not round away to nothing. */
 function atLeastOne(miles: number): number {
   return miles > 0 ? Math.max(1, Math.round(miles)) : 0;
 }
 
-const toTenths = (risk: number) => Math.round(risk * 10);
 const toMinutes = (seconds: number) => Math.round(seconds / 60);

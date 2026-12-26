@@ -1,14 +1,7 @@
 import { useEffect, useRef } from "react";
 
 import type { Trip } from "./api";
-import {
-  describeWorstWeather,
-  explainChoice,
-  formatDuration,
-  formatMiles,
-  formatTime,
-  routeName,
-} from "./wording";
+import { describeWorstWeather, formatDuration, formatMiles, formatTime, routeName } from "./wording";
 
 export function TripAnswer({ trip }: { trip: Trip }) {
   const heading = useRef<HTMLHeadingElement>(null);
@@ -23,10 +16,7 @@ export function TripAnswer({ trip }: { trip: Trip }) {
         <h2 ref={heading} tabIndex={-1}>
           Do not drive this trip.
         </h2>
-        <p>
-          {trip.routes.length === 1 ? "The only route" : "Every route"} goes through weather that is
-          too dangerous for your truck and load. Try leaving at another time.
-        </p>
+        <p>{trip.reason}</p>
         <dl>
           <dt>{routeName(0)}</dt>
           <dd>{describeWorstWeather(best)}</dd>
@@ -49,7 +39,7 @@ export function TripAnswer({ trip }: { trip: Trip }) {
         <dt>Worst weather</dt>
         <dd>{describeWorstWeather(best)}</dd>
         <dt>Why this one</dt>
-        <dd>{explainChoice(trip.routes)}</dd>
+        <dd>{trip.reason}</dd>
       </dl>
     </div>
   );

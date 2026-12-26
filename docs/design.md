@@ -8,11 +8,12 @@ No accounts, no database, no paid services.
 | File | Job |
 |---|---|
 | `types.py` | Shared data types and `TripError` |
-| `risk.py` | Risk level for one checkpoint |
+| `risk.py` | Risk level for one checkpoint, and the weather that causes it |
 | `tomtom.py` | `search_places(query) -> list[Place]`, `fetch_routes(origin, destination, departure, load_lb) -> list[Route]` |
 | `checkpoints.py` | `place_checkpoints(route, departure, spacing_miles) -> list[Checkpoint]`, `simplify(points) -> list[Point]` |
 | `weather.py` | `fetch_forecasts(points, start, end) -> dict[Point, Forecast]` |
-| `scoring.py` | `summarise(risks, checkpoints, duration_seconds) -> RouteScore`, `rank(scores) -> list[int]` (route indexes, best first) |
+| `scoring.py` | `summarise(hazards, checkpoints, duration_seconds) -> RouteScore`, `rank(scores) -> list[int]` (route indexes, best first) |
+| `answer.py` | `explain(scores)`, the sentence under the answer, and `badges(scores)` for each route |
 | `planner.py` | Joins the modules above into one trip result |
 | `views.py` | Checks input, calls the planner, returns JSON |
 
@@ -32,11 +33,19 @@ Only `tomtom.py` and `weather.py` use the network. Tests replace their HTTP call
   When a trip touches more than 550 cells, the cells grow a tenth of a degree at a time until it fits.
   Three coast-to-coast routes checked every 5 or 10 miles use cells of 0.3 degrees (about 20 miles).
 - **Missing weather** is an error. It never counts as Low.
+- **Cause:** the condition that sets the risk level: wind, rain or snow. When two set the same level, snow
+  goes before rain and rain before wind. Low risk has no cause. The load decides how much wind counts, so
+  only the server can tell the cause.
 - **Ranking**, lowest first: No Travel miles, Severe miles, High miles, average risk, travel time.
   Miles are rounded to whole miles and average risk (weighted by miles) to one decimal, so tiny
   differences do not outweigh a much faster route.
   Any No Travel or Severe stretch counts as at least 1 mile, so a short one never rounds away.
 - **No safe route:** if every route has No Travel miles, the app says not to go.
+- **The reason** is one sentence from the server, which knows why a route won. It compares the best route with
+  the fastest one, because that is the one a driver would take without us. See the table below.
+- **Badges:** "Fastest" has a shorter time than every other route, in whole minutes. "Safest" is the best route
+  if risk, not time, put it ahead of every other one. A tie earns no badge. Neither does a single route, nor
+  a trip where no route is safe.
 - **Truck weight** sent to TomTom is the load plus 35,000 lb for an empty tractor and trailer.
 - **Three routes:** when TomTom finds fewer, we ask again for a route that avoids a square around the
   middle of each route found (reaching 5% of the trip's miles, at most 45, each way). TomTom may
@@ -51,6 +60,27 @@ Only `tomtom.py` and `weather.py` use the network. Tests replace their HTTP call
   (about half a mile), so routes that share a road share points.
   The browser fills the space between points by distance, softly so that no point stands out as a tile,
   and fades out at the checkpoint spacing plus 35 miles. Crowded points count for less, so roads shared by several routes do not look more dangerous.
+
+### How the reason is chosen
+
+All numbers are rounded as in the ranking, and times to whole minutes, so the sentence agrees with the page.
+
+| The best route | The reason |
+|---|---|
+| Is not safe either | Every route goes through weather that is too dangerous for your truck and load. Try leaving at another time. |
+| Is the only one | It is the only truck route we found. |
+| Is the fastest, all are Low | It is the fastest, and the weather is fine on every route. |
+| Is the fastest, same risk as all others | It is the fastest, and the weather risk is about the same on every route. |
+| Is the fastest, less risk than all others | It is the fastest, and also the safest. |
+| Is the fastest, less risk than some others | It is the fastest, and no other route is safer. |
+| Is slower, has none of the deciding risk | It takes 1 h 41 min longer than Route 3, but avoids 90 miles of Severe risk in snow. |
+| Is slower, has less of the deciding risk | It takes 20 min longer than Route 2, but has 40 instead of 130 miles of High risk in snow. |
+| Is slower, wins on average risk | It takes 10 min longer than Route 2, but the weather risk is lower on average. |
+
+- When another route takes the same number of minutes, "the fastest" becomes "as fast as any route".
+- The deciding risk is the first of No Travel, Severe and High where the two routes differ.
+- The weather is named if it causes all those miles, or as "mostly in snow" if it causes over half. Both routes
+  must agree, if both have such miles. High risk that rounds to 0 miles is "under 1".
 
 ## The scene (`frontend/src/scene`)
 
@@ -135,16 +165,22 @@ with the slider. The **haze** shows the risk everywhere along the routes at the 
 returns
 
     {"can_travel": true,
+     "reason": "It is the fastest, and also the safest.",
      "routes": [{
+        "badges": ["Safest", "Fastest"],
         "distance_miles", "duration_seconds", "arrival",
-        "worst_risk", "average_risk",
+        "worst_risk",
         "miles_by_risk": [low, moderate, high, severe, no_travel],
         "points": [[lat, lon], ...],
-        "checkpoints": [{"lat", "lon", "mile", "eta", "risk", "wind_mph", "rain_in_hr", "snow_in_hr"}]
+        "checkpoints": [{"lat", "lon", "mile", "eta", "risk", "cause",
+                         "wind_mph", "rain_in_hr", "snow_in_hr"}]
      }],
-     "heatmap": {"start": "2026-12-28T14:00:00Z", "points": [{"lat", "lon", "risks": [49 numbers]}]}}
+     "heatmap": {"start": "2026-12-28T14:00:00Z", "points": [
+        {"lat", "lon", "risks": [49 numbers], "causes": "49 letters"}]}}
 
 Routes come best first. Risk is a number: 0 Low, 1 Moderate, 2 High, 3 Severe, 4 No Travel.
+A checkpoint's cause is "wind", "rain", "snow" or null. In the heatmap it is one letter per hour (w, r, s, or - for
+none), because a long trip has over a thousand points.
 Times are ISO 8601 in UTC. Errors return `{"error": "A sentence the driver can act on."}`.
 
 ## Rules for code
