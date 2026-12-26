@@ -1,10 +1,11 @@
 import type { ExpressionSpecification, Map as MapLibreMap } from "maplibre-gl";
 
 import type { Gaps, Side } from "./boxes";
-import { CITY_FONT_PX, CITY_GAPS } from "./labels";
+import { CAUSE_FONT_PX, CAUSE_GAPS, CITY_FONT_PX, CITY_GAPS } from "./labels";
 import { roundImage } from "./roundImage";
 
 export const CITIES = "trip-cities";
+export const CAUSES = "risk-causes";
 
 const RING = "city-ring";
 
@@ -34,10 +35,31 @@ function besidePoint({ above, below, left, right, drop }: Gaps, fontPx: number) 
 }
 
 /**
- * The two cities of the trip. The ring belongs to the name, so that the names of the map make room
+ * The two cities of the trip, and what makes the chosen road risky. The names of the map make room
  * for both.
  */
 export function addLabelLayers(map: MapLibreMap) {
+  map.addLayer({
+    id: CAUSES,
+    type: "symbol",
+    source: CAUSES,
+    layout: {
+      ...besidePoint(CAUSE_GAPS, CAUSE_FONT_PX),
+      "text-field": ["get", "name"],
+      "text-font": ["Noto Sans Regular"],
+      "text-size": CAUSE_FONT_PX,
+      "text-allow-overlap": true,
+    },
+    paint: { "text-color": INK, "text-halo-color": PAPER, "text-halo-width": 2 },
+  });
+  addCityLayer(map);
+}
+
+/**
+ * The ring belongs to the name, so that the names of the map make
+ * room for it too.
+ */
+function addCityLayer(map: MapLibreMap) {
   const { image, pixelRatio } = roundImage(15, PAPER, INK, 3);
   map.addImage(RING, image, { pixelRatio });
   map.addLayer({

@@ -8,9 +8,9 @@ import { planDrive } from "./drive";
 import { planGlow } from "./glow";
 import { createLiveTrip } from "./liveTrip";
 import { MapLegend } from "./MapLegend";
-import { createLabelPlacer } from "./placeLabels";
+import { createLabelPlacer, NO_LABELS } from "./placeLabels";
 import { tripBounds } from "./tripGeoJson";
-import { showCityNames, showDrive, showTrip } from "./tripLayers";
+import { showDrive, showLabels, showTrip } from "./tripLayers";
 import { useMap } from "./useMap";
 import { usePointedCheckpoint } from "./usePointedCheckpoint";
 
@@ -70,16 +70,16 @@ export default function TripMap({
   }, [map, trip, drives, glow, clock]);
 
   const placeLabels = useMemo(
-    () => map && trip && request && createLabelPlacer(map, trip, request),
-    [map, trip, request],
+    () => map && trip && request && createLabelPlacer(map, drives, request),
+    [map, trip, drives, request],
   );
   useEffect(() => {
     if (!map) return;
-    const update = () => showCityNames(map, placeLabels?.(selectedIndex) ?? []);
+    const update = () => showLabels(map, placeLabels?.(selectedIndex) ?? NO_LABELS);
     update();
-    map.on("zoomend", update);
+    map.on("moveend", update);
     return () => {
-      map.off("zoomend", update);
+      map.off("moveend", update);
     };
   }, [map, placeLabels, selectedIndex]);
 

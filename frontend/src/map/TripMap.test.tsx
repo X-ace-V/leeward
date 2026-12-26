@@ -141,13 +141,14 @@ test("before a trip, it is a plain map", () => {
   expect(screen.queryByText("Weather risk")).not.toBeInTheDocument();
 });
 
-test("draws and fits the trip, and names its cities and colors", () => {
+test("draws and fits the trip, and names its cities, risks and colors", () => {
   render(tripMap());
   emit("style.load");
 
   expect(latestData("routes").features).toHaveLength(2);
   expect(risksOn("road")).toEqual([2, 0]);
   expect(namesOn("trip-cities")).toEqual(["Denver", "Omaha"]);
+  expect(namesOn("risk-causes")).toEqual(["Strong wind"]);
   expect(risksOn("route-risks")).toEqual([2]);
   expect(screen.getByText("Weather risk")).toBeInTheDocument();
   expect(fakeMap.fitBounds).toHaveBeenCalledOnce();

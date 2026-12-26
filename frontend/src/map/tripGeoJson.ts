@@ -3,7 +3,7 @@ import type { Feature, FeatureCollection, LineString, Point } from "geojson";
 import type { Risk, Route } from "../api";
 import type { Drive } from "./drive";
 import type { LonLat } from "./geometry";
-import type { CityLabel } from "./placeLabels";
+import type { MapLabel } from "./placeLabels";
 import { roadBetween } from "./road";
 
 // GeoJSON and MapLibre put longitude first; the API puts latitude first.
@@ -33,8 +33,8 @@ export function roadStretches({ road, stretches }: Drive): FeatureCollection<Lin
   );
 }
 
-export function cityNames(cities: CityLabel[]): FeatureCollection<Point, Omit<CityLabel, "position">> {
-  return collect(cities.map(({ position, ...properties }) => dot(position, properties)));
+export function labelPoints(labels: MapLabel[]): FeatureCollection<Point, Omit<MapLabel, "position">> {
+  return collect(labels.map(({ position, ...properties }) => dot(position, properties)));
 }
 
 /** The smallest box around every route. */

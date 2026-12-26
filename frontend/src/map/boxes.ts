@@ -19,6 +19,13 @@ export function boxBeside({ x, y }: Pixel, side: Side, { width, height }: Size, 
   return { left, right: left + width, top, bottom: top + height };
 }
 
+export const boxAround = ({ left, right, top, bottom }: Box, reach: number): Box => ({
+  left: left - reach,
+  right: right + reach,
+  top: top - reach,
+  bottom: bottom + reach,
+});
+
 export const isInside = (box: Box, frame: Box) =>
   box.left >= frame.left &&
   box.right <= frame.right &&

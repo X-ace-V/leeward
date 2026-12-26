@@ -23,6 +23,9 @@ const LEAST_WIND_MPH = 18;
 const LEAST_RAIN_IN_HR = 0.01;
 const LEAST_SNOW_IN_HR = 0.02;
 
+/** What a stretch of the road is called on the map. */
+export const CAUSE_NAMES: Record<Cause, string> = { wind: "Strong wind", rain: "Rain", snow: "Snow" };
+
 export const routeName = (index: number) => `Route ${index + 1}`;
 
 /** In the viewer's own time zone, which the text names. */
