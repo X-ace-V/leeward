@@ -49,13 +49,14 @@ Only `tomtom.py` and `weather.py` use the network. Tests replace their HTTP call
 - **Heatmap** hours 0 to 48 count from the first full hour at or after departure (`heatmap.start`).
   It reuses the checkpoint forecasts, so it costs no extra calls. Its points are rounded to 2 decimals
   (about half a mile), so routes that share a road share points.
-  The browser fills the space between points by distance and fades out at the checkpoint spacing plus
-  35 miles. Crowded points count for less, so roads shared by several routes do not look more dangerous.
+  The browser fills the space between points by distance, softly so that no point stands out as a tile,
+  and fades out at the checkpoint spacing plus 35 miles. Crowded points count for less, so roads shared by several routes do not look more dangerous.
 
 ## The scene (`frontend/src/scene`)
 
 The landing page shows a truck driving through wind, rain and snow, drawn with small characters on a
 canvas. It carries the name, so the page's heading is there only for screen readers.
+On the results page the heading shows the same letters (`Wordmark.tsx`, from `logotype.ts`).
 
 | File | Job |
 |---|---|
@@ -73,11 +74,54 @@ canvas. It carries the name, so the page's heading is there only for screen read
   character that is as dark. **Outlines** are small letters set along the path, so they have no steps.
 - **Prepared once, then moved.** Pictures are made once for each page width. A frame only places them.
 - **One clock.** Everything follows from time and distance, which only ever grow. A new width prepares
-  new pictures but keeps both, so the truck drives on from where it was.
+  new pictures but keeps both, so the truck drives on from where it was. During a search it drives twice as fast.
 - **Sharpness:** fast layers move by whole screen pixels, or their letters flicker. Slow ones must not,
   or they visibly step.
 - **Letters that turn in every frame** are ready pictures (`createStamps`). As text they stall the graphics card.
 - **Height** is set in `scene.css`, so the page does not move when the scene arrives.
+
+## While it searches
+
+`App.tsx` holds one value for the search: new, searching, answered or failed.
+
+- **The form folds into a card** (`RoadCard.tsx`) where a small truck tries three roads in turn. It claims no
+  progress, because we do not know any. The form is only hidden, so an error brings it back with every answer.
+- **The answer waits for the fold to end**, at most half a second, so that a quick one does not flash.
+- **A second search** clears the old answer and its routes. The map itself stays.
+- **View transitions** (`transition.css`) move the card, the scene and the name. The form, the road card and the
+  trip summary share the name `trip`, so they are one card that changes its shape.
+- **The lettering leaves the trailer.** A wordmark lies hidden behind the truck, exactly where the name is drawn.
+  It shares the name `name` with the heading of the results page, so the browser glides one into the other.
+
+## The map (`frontend/src/map`)
+
+One road, one truck, one slider. The **road** shows the risk when the truck gets there and never changes
+with the slider. The **haze** shows the risk everywhere along the routes at the slider's time.
+
+| File | Job |
+|---|---|
+| `TripMap.tsx`, `useMap.ts` | The map, and what it shows for a trip and a chosen route |
+| `calmStyle.ts` | Keeps only water, borders, cities and faint main roads of the base map |
+| `drive.ts` | Where the truck is at each hour, which checkpoint speaks for each mile, which forecast hour the haze shows |
+| `road.ts`, `geometry.ts` | Places and miles along the drawn line |
+| `tripLayers.ts`, `roadLayers.ts`, `labelLayers.ts`, `tripGeoJson.ts` | The layers and their data |
+| `checkpointDots.ts` | From which zoom each checkpoint's dot has room |
+| `labels.ts`, `boxes.ts`, `placeLabels.ts` | Free places for the city names and the route tags |
+| `Haze.tsx`, `heatGrid.ts`, `heatImage.ts`, `heatLayer.ts` | The haze |
+| `Truck.tsx`, `useGlide.ts` | The truck, and smooth steps from one time to the next |
+| `TimeCard.tsx`, `TimeSlider.tsx`, `RiskLegend.tsx`, `RoadSample.tsx` | The card with the slider |
+| `usePointedCheckpoint.ts`, `CheckpointPopup.tsx` | The weather at the road under the pointer |
+
+- **Colors** are in `risk.ts` only. Width, and dashes for No Travel, repeat what the color says.
+- **Stretches** end halfway between checkpoints, as in the miles by risk, so the map and the list agree.
+- **Road and haze agree at the truck:** at rest, the haze shows exactly one hour of the forecast, the first
+  full hour at or after the slider's time, which is the backend's rule. It blends only while it moves on
+  to another hour.
+- **Miles on the line:** the server thins the line, which shortens winding parts more than straight ones
+  (up to 7 miles off on a coast-to-coast trip). So miles are pinned to the checkpoints.
+- **Labels** are placed by our own code after each zoom, because the map library does not know the truck.
+  A tag without a free place is left out. Tags only repeat the list of routes, which works by keyboard.
+- **The checkpoint table** says in text everything that the road shows.
 
 ## API
 
