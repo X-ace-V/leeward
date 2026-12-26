@@ -6,7 +6,7 @@ from django.core.cache import cache
 from django.test import SimpleTestCase
 
 from trips.types import Point, TripError, Weather
-from trips.weather import BUSY, INCOMPLETE, UNAVAILABLE, fetch_forecasts
+from trips.weather import BUSY, INCOMPLETE, MAX_LOCATIONS, UNAVAILABLE, fetch_forecasts
 
 START = datetime(2026, 12, 28, 14, tzinfo=UTC)
 END = START + timedelta(hours=2)
@@ -97,6 +97,19 @@ class WeatherTests(SimpleTestCase):
         self.assertCountEqual(sizes, [100, 100, 50])
         for point in points:
             self.assertEqual(forecasts[point][START].wind_mph, point.lat)
+
+    def test_a_very_long_trip_shares_forecasts_to_stay_within_the_free_limit(self):
+        points = [Point(35.0, round(-120 + i / 10, 1)) for i in range(MAX_LOCATIONS + 1)]
+        forecasts = fetch_forecasts(points, START, END)
+        requested = [
+            float(lon)
+            for call in self.get.call_args_list
+            for lon in call.kwargs["params"]["longitude"].split(",")
+        ]
+        self.assertLessEqual(len(requested), MAX_LOCATIONS)
+        self.assertEqual(set(forecasts), set(points))
+        for point in points:
+            self.assertLessEqual(min(abs(point.lon - lon) for lon in requested), 0.1001)
 
     def test_repeat_search_only_fetches_new_cells(self):
         first = fetch_forecasts([DENVER], START, END)

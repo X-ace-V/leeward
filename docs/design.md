@@ -23,12 +23,14 @@ Only `tomtom.py` and `weather.py` use the network. Tests replace their HTTP call
 - **Boundaries:** a value shared by two levels takes the higher one. Rain of exactly 1.00 and snow of
   exactly 3.0 in/hr stay Severe, because No Travel is written as ">".
 - **Wind** is sustained wind at 10 m, not gusts. **Rain** is Open-Meteo `rain + showers`.
-- **Checkpoints** sit at mile 0, every 10, 25 or 50 miles, and at the destination.
+- **Checkpoints** sit at mile 0, every 5, 10, 25 or 50 miles, and at the destination.
   Each one stands for the road halfway to its neighbours, so checkpoint miles add up to the route length.
 - **ETAs** use TomTom's travel time along the route, not an average speed. Rest stops are not included.
 - **Weather hour:** the first full hour at or after the ETA, since hourly rain and snow cover the hour before.
 - **Shared weather:** places in the same 0.1 degree cell (about 7 miles) share one forecast, taken at
-  the middle of the cell. This saves calls to Open-Meteo.
+  the middle of the cell. This saves calls to Open-Meteo, which allows 600 places a minute for free.
+  When a trip touches more than 550 cells, the cells grow a tenth of a degree at a time until it fits.
+  Three coast-to-coast routes checked every 5 or 10 miles use cells of 0.3 degrees (about 20 miles).
 - **Missing weather** is an error. It never counts as Low.
 - **Ranking**, lowest first: No Travel miles, Severe miles, High miles, average risk, travel time.
   Miles are rounded to whole miles and average risk (weighted by miles) to one decimal, so tiny
@@ -49,6 +51,33 @@ Only `tomtom.py` and `weather.py` use the network. Tests replace their HTTP call
   (about half a mile), so routes that share a road share points.
   The browser fills the space between points by distance and fades out at the checkpoint spacing plus
   35 miles. Crowded points count for less, so roads shared by several routes do not look more dangerous.
+
+## The scene (`frontend/src/scene`)
+
+The landing page shows a truck driving through wind, rain and snow, drawn with small characters on a
+canvas. It carries the name, so the page's heading is there only for screen readers.
+
+| File | Job |
+|---|---|
+| `Scene.tsx` | Loads the scene after the form. Without a canvas, the page works without it |
+| `mountScene.ts` | The clock: adds up time and distance, pauses, and follows the width of the page |
+| `composeScene.ts` | Lays everything out from back to front |
+| `truck.ts` | The moving truck, from `truckShape.ts` (outlines), `truckPainting.ts` (greys), `truckBody.ts` and `truckWheel.ts` |
+| `logotype.ts` | The letters on the trailer, as our own vector shapes |
+| `mountains.ts`, `pines.ts`, `road.ts`, `sprites.ts`, `veil.ts` | The land |
+| `weather.ts`, `clouds.ts`, `wind.ts`, `sky.ts` | A weather cycle of 60 seconds, and the calm air around the truck |
+| `ascii.ts`, `characters.ts` | Turn a painting into characters |
+| `pen.ts`, `canvas.ts`, `noise.ts` | Letters along a line, sharp canvases, repeatable chance |
+
+- **Surfaces** are painted in grey with normal canvas paths. Each cell of the painting becomes the
+  character that is as dark. **Outlines** are small letters set along the path, so they have no steps.
+- **Prepared once, then moved.** Pictures are made once for each page width. A frame only places them.
+- **One clock.** Everything follows from time and distance, which only ever grow. A new width prepares
+  new pictures but keeps both, so the truck drives on from where it was.
+- **Sharpness:** fast layers move by whole screen pixels, or their letters flicker. Slow ones must not,
+  or they visibly step.
+- **Letters that turn in every frame** are ready pictures (`createStamps`). As text they stall the graphics card.
+- **Height** is set in `scene.css`, so the page does not move when the scene arrives.
 
 ## API
 

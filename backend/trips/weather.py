@@ -2,7 +2,7 @@
 
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, timedelta
-from itertools import batched
+from itertools import batched, count
 
 import requests
 from django.core.cache import cache
@@ -13,6 +13,7 @@ FORECAST_URL = "https://api.open-meteo.com/v1/forecast"
 TIMEOUT_SECONDS = 20
 LOCATIONS_PER_REQUEST = 100
 PARALLEL_REQUESTS = 4
+MAX_LOCATIONS = 550  # Open-Meteo allows 600 a minute for free
 CACHE_SECONDS = 30 * 60
 HOUR = timedelta(hours=1)
 
@@ -25,14 +26,15 @@ INCOMPLETE = "The weather forecast for this trip is incomplete. Please try again
 def fetch_forecasts(points, start, end):
     """Forecast for each point, covering every full UTC hour from start to end."""
     hours = _full_hours(start, end)
-    cells = {_cell(point) for point in points}
+    cell_of = _group_into_cells(points)
+    cells = set(cell_of.values())
     forecasts = _cached_forecasts(cells, hours)
     missing = sorted(cells - forecasts.keys())
     with ThreadPoolExecutor(PARALLEL_REQUESTS) as pool:
         batches = batched(missing, LOCATIONS_PER_REQUEST)
         for fetched in pool.map(lambda batch: _fetch_batch(batch, hours), batches):
             forecasts |= fetched
-    return {point: forecasts[_cell(point)] for point in points}
+    return {point: forecasts[cell] for point, cell in cell_of.items()}
 
 
 def _full_hours(start, end):
@@ -41,9 +43,17 @@ def _full_hours(start, end):
     return [first + i * HOUR for i in range(count + 1)]
 
 
-def _cell(point):
-    """Centre of the 0.1 degree cell (about 7 miles) whose forecast the point shares."""
-    return Point(round(point.lat, 1), round(point.lon, 1))
+def _group_into_cells(points):
+    """The cell of each point, in the finest grid that stays within the free limit."""
+    for tenths in count(1):
+        cell_of = {point: _cell(point, tenths) for point in points}
+        if len(set(cell_of.values())) <= MAX_LOCATIONS:
+            return cell_of
+
+
+def _cell(point, tenths):
+    """Centre of the cell whose forecast the point shares. A tenth of a degree is about 7 miles."""
+    return Point(round(point.lat * 10 / tenths) * tenths / 10, round(point.lon * 10 / tenths) * tenths / 10)
 
 
 def _cache_key(cell, hours):

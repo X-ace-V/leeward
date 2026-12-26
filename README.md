@@ -6,7 +6,7 @@ Helps a truck driver pick the safest route, based on weather, load weight and tr
 
 1. **Answer four questions:** where from, where to, when you are leaving, and how heavy your load is.
    Pick each place from the list that appears as you type. You can also choose to check the weather
-   every 10, 25 or 50 miles.
+   every 5, 10, 25 or 50 miles.
 2. **Press "Find safest route".** The answer names the route to take, when you arrive, the worst weather
    on the way and why this route won. If every route is too dangerous, it says not to drive.
 3. **Compare the routes.** They are listed best first. Choose one to see it on the map.
@@ -17,7 +17,7 @@ Helps a truck driver pick the safest route, based on weather, load weight and tr
 
 ## How it picks a route
 
-Each route gets a weather check every 10, 25 or 50 miles, using the forecast for the hour the truck gets
+Each route gets a weather check every 5, 10, 25 or 50 miles, using the forecast for the hour the truck gets
 there. The worst of wind, rain and snow sets the risk: Low, Moderate, High, Severe or No Travel. Strong
 wind counts for more with a heavy load.
 
@@ -29,6 +29,8 @@ lowest average risk and the shortest drive. Each rule only matters when the ones
 
 - Arrival times are for driving only. They do not include rest stops.
 - Wind is the steady wind, not gusts, which can be much stronger.
+- On trips from coast to coast, weather checks within about 20 miles of each other can share a forecast.
+  This keeps the app within the free limit of the weather service.
 - Some trips have fewer than three sensible routes, so the app shows one or two.
 
 ## Setup
