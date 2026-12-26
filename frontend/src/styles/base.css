@@ -1,0 +1,83 @@
+:root {
+  --text: #1d1c1a;
+  --text-quiet: #66635d;
+  --line: #8a867e;
+  --line-quiet: #dedbd5;
+  --surface: #ffffff;
+  --surface-quiet: #f4f3f0;
+  --error: #9b2c1f;
+
+  color: var(--text);
+  background: var(--surface);
+  font: 1.0625rem/1.5 system-ui, sans-serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body,
+h1,
+p,
+ul {
+  margin: 0;
+}
+
+:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+
+.app {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+.trip-panel {
+  padding: 2rem 1.5rem;
+}
+
+.results {
+  flex: 1;
+  padding: 2rem 1.5rem;
+  color: var(--text-quiet);
+  background: var(--surface-quiet);
+}
+
+h1 {
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.intro {
+  margin: 0.5rem 0 2rem;
+  color: var(--text-quiet);
+}
+
+.error {
+  color: var(--error);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (min-width: 800px) {
+  .app {
+    display: grid;
+    grid-template-columns: 380px 1fr;
+  }
+
+  .trip-panel {
+    padding: 2.5rem 2rem;
+  }
+}
