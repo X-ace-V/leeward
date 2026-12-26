@@ -2,7 +2,38 @@
 
 Helps a truck driver pick the safest route, based on weather, load weight and travel time.
 
+## Use it
+
+1. **Answer four questions:** where from, where to, when you are leaving, and how heavy your load is.
+   Pick each place from the list that appears as you type. You can also choose to check the weather
+   every 10, 25 or 50 miles.
+2. **Press "Find safest route".** The answer names the route to take, when you arrive, the worst weather
+   on the way and why this route won. If every route is too dangerous, it says not to drive.
+3. **Compare the routes.** They are listed best first. Choose one to see it on the map.
+4. **Look at the dots on the map.** Each is a weather check, coloured by its risk when your truck gets
+   there. Click one for the time, wind, rain and snow.
+5. **Move the slider** to see how the weather along the routes changes over 48 hours.
+
+## How it picks a route
+
+Each route gets a weather check every 10, 25 or 50 miles, using the forecast for the hour the truck gets
+there. The worst of wind, rain and snow sets the risk: Low, Moderate, High, Severe or No Travel. Strong
+wind counts for more with a heavy load.
+
+The best route has the fewest No Travel miles, then the fewest Severe miles, the fewest High miles, the
+lowest average risk and the shortest drive. Each rule only matters when the ones before it tie.
+[docs/design.md](docs/design.md) has the details and the reasons.
+
+## Good to know
+
+- Arrival times are for driving only. They do not include rest stops.
+- Wind is the steady wind, not gusts, which can be much stronger.
+- Some trips have fewer than three sensible routes, so the app shows one or two.
+
 ## Setup
+
+You need [uv](https://docs.astral.sh/uv/), which also installs Python, and [Node.js](https://nodejs.org)
+24.15 or newer (22.22.2 or newer in version 22 also works).
 
 1. Get a free TomTom key at https://developer.tomtom.com (no card needed).
 2. Copy `.env.example` to `.env` and fill it in.
@@ -14,6 +45,8 @@ Helps a truck driver pick the safest route, based on weather, load weight and tr
 | `DJANGO_DEBUG` | `true` on your own computer, `false` when hosted |
 
 ## Run
+
+Use two terminals, each starting in the project folder:
 
     cd backend && uv run manage.py runserver 8010
     cd frontend && npm install && npm run dev
