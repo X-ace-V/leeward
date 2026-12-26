@@ -25,7 +25,7 @@ Helps a truck driver pick the safest route, based on weather, load weight and tr
 
 Each route gets a weather check every 5, 10, 25 or 50 miles, using the forecast for the hour the truck gets
 there. The worst of wind, rain and snow sets the risk: Low, Moderate, High, Severe or No Travel. Strong
-wind counts for more with a heavy load.
+wind counts for more with a heavy load. The [risk levels](docs/design.md#risk-levels) list the exact numbers.
 
 The best route has the fewest No Travel miles, then the fewest Severe miles, the fewest High miles, the
 lowest average risk and the shortest drive. Each rule only matters when the ones before it tie.
@@ -36,8 +36,34 @@ lowest average risk and the shortest drive. Each rule only matters when the ones
 - Arrival times are for driving only. They do not include rest stops.
 - Wind is the steady wind, not gusts, which can be much stronger.
 - On trips from coast to coast, weather checks within about 20 miles of each other can share a forecast.
-  This keeps the app within the free limit of the weather service.
+  This keeps one trip within the free limit of the weather service.
+- All visitors share the free limits of TomTom and Open-Meteo. If many people search at once, the app asks you
+  to try again in a minute.
 - Some trips have fewer than three sensible routes, so the app shows one or two.
+
+## How long an answer takes
+
+About 7 seconds on average. It depends on the length of the trip:
+
+| Trip, by road | Average | Slowest |
+|---|---|---|
+| Up to 700 miles | 4 seconds | 6 seconds |
+| 700 to 1,300 miles | 5 seconds | 7 seconds |
+| Coast to coast | 10 seconds | 12 seconds |
+
+Measured on the live site on December 26, 2026, with 20 searches over 10 trips and a weather check every 25 miles.
+
+Nearly all of this time is spent waiting for TomTom, a third-party service that works out the truck routes. So an
+answer **can take longer when that service is slow or busy**. The page tells you when it takes more than 8 seconds. If
+TomTom does not answer a request in 30 seconds, the page asks you to try again. After 90 seconds it stops waiting in
+any case.
+
+## How it is built
+
+The page is React and TypeScript (`frontend`), and the server is Django (`backend`). There is no database. Places
+and truck routes come from [TomTom](https://developer.tomtom.com), weather from [Open-Meteo](https://open-meteo.com)
+and the map from [OpenFreeMap](https://openfreemap.org). [docs/design.md](docs/design.md) describes every part, the
+decisions behind it and the API.
 
 ## Setup
 

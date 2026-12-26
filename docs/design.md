@@ -19,6 +19,19 @@ No accounts, no database, no paid services.
 
 Only `tomtom.py` and `weather.py` use the network. Tests replace their HTTP calls, so tests never go online.
 
+## Risk levels
+
+Each weather check gets the level of its worst condition. Below Moderate it is Low.
+
+| From | Moderate | High | Severe | No Travel |
+|---|---|---|---|---|
+| Wind (mph) | 25 | 35 | 45 | 55 |
+| Rain (in/hr) | 0.10 | 0.25 | 0.50 | over 1.00 |
+| Snow (in/hr) | 0.5 | 1.0 | 2.0 | over 3.0 |
+
+A heavy load makes wind worse: over 30,000 lb Severe wind becomes No Travel, and over 40,000 lb High wind
+becomes Severe.
+
 ## Decisions
 
 - **Boundaries:** a value shared by two levels takes the higher one. Rain of exactly 1.00 and snow of
@@ -29,9 +42,12 @@ Only `tomtom.py` and `weather.py` use the network. Tests replace their HTTP call
 - **ETAs** use TomTom's travel time along the route, not an average speed. Rest stops are not included.
 - **Weather hour:** the first full hour at or after the ETA, since hourly rain and snow cover the hour before.
 - **Shared weather:** places in the same 0.1 degree cell (about 7 miles) share one forecast, taken at
-  the middle of the cell. This saves calls to Open-Meteo, which allows 600 places a minute for free.
+  the middle of the cell. This saves calls to Open-Meteo, which is free for non-commercial use up to 600
+  places a minute, 5,000 an hour and 10,000 a day. A coast-to-coast trip checked every 25 miles takes about 330.
   When a trip touches more than 550 cells, the cells grow a tenth of a degree at a time until it fits.
   Three coast-to-coast routes checked every 5 or 10 miles use cells of 0.3 degrees (about 20 miles).
+- **Weather cache:** a forecast is kept for 30 minutes in the memory of the server that fetched it. Vercel can run
+  several servers and stops quiet ones, so a repeated search may fetch again.
 - **Missing weather** is an error. It never counts as Low.
 - **Cause:** the condition that sets the risk level: wind, rain or snow. When two set the same level, snow
   goes before rain and rain before wind. Low risk has no cause. The load decides how much wind counts, so
@@ -47,12 +63,19 @@ Only `tomtom.py` and `weather.py` use the network. Tests replace their HTTP call
   if risk, not time, put it ahead of every other one. A tie earns no badge. Neither does a single route, nor
   a trip where no route is safe.
 - **Truck weight** sent to TomTom is the load plus 35,000 lb for an empty tractor and trailer.
-- **Three routes:** when TomTom finds fewer, we ask again for a route that avoids a square around the
+- **Three routes, short trips:** under 1,200 miles in a straight line, one request asks TomTom for three routes.
+- **Three routes, long trips:** the same request can take over 20 seconds from coast to coast. One truck route
+  takes about 9, and three car routes about 5. So we ask for both at once, then for a truck route past the middle
+  of each car route, again all at once. Every route shown is a truck route. The car routes only show which ways exist.
+  Of two routes with nearly the same middle, only the faster one stays.
+- **Fewer than three:** we ask again for a route that avoids a square around the
   middle of each route found (reaching 5% of the trip's miles, at most 45, each way). TomTom may
   still cross a square when no other road is practical. We leave out such a route, or one that takes over
   twice the first route's time, and show fewer than three.
 - **Borders:** every request asks TomTom to avoid border crossings. It still crosses when the trip needs it.
-- **Departure** must be from now to 12 days ahead, so the heatmap always fits the forecast, which ends at
+- **Busy map service:** TomTom allows about 5 requests a second for free. A refused request is sent once more after
+  a second.
+- **Departure** must be from now (with 5 minutes to fill in the form) to 12 days ahead, so the heatmap always fits the forecast, which ends at
   23:00 UTC 15 days from today. A drive of about three days or more that leaves near the limit can run
   past that end. The app then asks the driver to leave sooner.
 - **Heatmap** hours 0 to 48 count from the first full hour at or after departure (`heatmap.start`).
@@ -80,6 +103,18 @@ All numbers are rounded as in the ranking, and times to whole minutes, so the se
 - The deciding risk is the first of No Travel, Severe and High where the two routes differ.
 - The weather is named if it causes all those miles, or as "mostly in snow" if it causes over half. Both routes
   must agree, if both have such miles. High risk that rounds to 0 miles is "under 1".
+
+## The page (`frontend/src`)
+
+| File | Job |
+|---|---|
+| `App.tsx` | The search, from the form to the answer |
+| `api.ts` | Calls to the backend, and the types of its replies |
+| `TripForm.tsx`, `PlaceField.tsx`, `DepartureField.tsx`, `Field.tsx` | The four questions |
+| `tripDraft.ts`, `usePlaceSearch.ts` | Check the answers, and suggest places while the driver types |
+| `EndlessRoad.tsx`, `SearchStatus.tsx` | What shows during a search |
+| `TripSummary.tsx`, `TripAnswer.tsx` | The trip, and which route to take |
+| `risk.ts`, `wording.ts` | Names and colors of the risk levels, and how times and numbers read |
 
 ## The scene (`frontend/src/scene`)
 
@@ -224,12 +259,22 @@ returns
                          "wind_mph", "rain_in_hr", "snow_in_hr"}]
      }],
      "heatmap": {"start": "2026-12-28T14:00:00Z", "points": [
-        {"lat", "lon", "risks": [49 numbers], "causes": "49 letters"}]}}
+        {"lat", "lon", "risks": [49 numbers]}]}}
 
 Routes come best first. Risk is a number: 0 Low, 1 Moderate, 2 High, 3 Severe, 4 No Travel.
-A checkpoint's cause is "wind", "rain", "snow" or null. In the heatmap it is one letter per hour (w, r, s, or - for
-none), because a long trip has over a thousand points.
-Times are ISO 8601 in UTC. Errors return `{"error": "A sentence the driver can act on."}`.
+A checkpoint's cause is "wind", "rain", "snow" or null.
+Times are ISO 8601 in UTC. `load_lb` is above 0 and at most 100,000. `spacing_miles` is 5, 10, 25 or 50.
+
+When a search fails, the reply is `{"error": "A sentence the driver can act on."}` with one of these:
+
+| Status | Meaning |
+|---|---|
+| 400 | An answer is missing or not possible, or the trip runs past the forecast |
+| 422 | No truck route connects the two places |
+| 500 | A mistake on our side. The server's log has the details |
+| 502 | TomTom or Open-Meteo had a problem |
+| 503 | TomTom is busy, or its key is missing or refused |
+| 504 | TomTom did not answer in 30 seconds |
 
 ## Rules for code
 
