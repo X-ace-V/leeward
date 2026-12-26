@@ -1,6 +1,8 @@
 .trip-map {
   position: relative;
   height: 75vh;
+  /* Room for the trip above the key when a phone is held sideways. */
+  min-height: 28rem;
   background: var(--surface-quiet);
 }
 
@@ -30,10 +32,8 @@
 }
 
 .forecast-slider p:first-child {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  column-gap: 0.75rem;
+  /* Always two lines, so the box keeps its height while the words change. */
+  display: grid;
 }
 
 .forecast-slider input {
