@@ -5,6 +5,7 @@ import type { Trip, TripRequest } from "../api";
 import type { PlayClock } from "../playClock";
 import { CheckpointPopup } from "./CheckpointPopup";
 import { planDrive } from "./drive";
+import { planGlow } from "./glow";
 import { createLiveTrip } from "./liveTrip";
 import { createLabelPlacer } from "./placeLabels";
 import { tripBounds } from "./tripGeoJson";
@@ -37,12 +38,13 @@ export default function TripMap({
 }: TripMapProps) {
   const { container, map } = useMap();
   const drives = useMemo(() => trip?.routes.map(planDrive) ?? [], [trip]);
+  const glow = useMemo(() => (trip ? planGlow(drives, trip.heatmap) : []), [drives, trip]);
   const drive = drives[selectedIndex];
   const checkpoint = usePointedCheckpoint(map, drive, onSelectRoute);
 
   useEffect(() => {
     if (!map) return;
-    showTrip(map, trip, drives);
+    showTrip(map, trip, drives, glow);
     if (!trip) return;
     const isSmall = matchMedia("(max-width: 799px)").matches;
     map.fitBounds(tripBounds(trip.routes), {
@@ -50,7 +52,7 @@ export default function TripMap({
       maxZoom: CLOSEST_FIT,
       duration: 0,
     });
-  }, [map, trip, drives]);
+  }, [map, trip, drives, glow]);
 
   useEffect(() => {
     if (map) showDrive(map, drive);
@@ -58,13 +60,13 @@ export default function TripMap({
 
   useEffect(() => {
     if (!map || !trip || !clock) return;
-    const live = createLiveTrip(map, trip, drives, clock);
+    const live = createLiveTrip(map, trip, drives, glow, clock);
     map.once("idle", clock.autoplay);
     return () => {
       map.off("idle", clock.autoplay);
       live.remove();
     };
-  }, [map, trip, drives, clock]);
+  }, [map, trip, drives, glow, clock]);
 
   const placeLabels = useMemo(
     () => map && trip && request && createLabelPlacer(map, trip, request),

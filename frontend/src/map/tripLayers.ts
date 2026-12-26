@@ -3,7 +3,8 @@ import type { GeoJSONSource, Map as MapLibreMap } from "maplibre-gl";
 import type { Trip } from "../api";
 import { NAMED_BY_TRIP } from "./calmStyle";
 import type { Drive } from "./drive";
-import { addHeatLayer, setHeatVisible } from "./heatLayer";
+import type { GlowPiece } from "./glow";
+import { addGlowLayers, setGlow } from "./glowLayer";
 import { addLabelLayers, CITIES } from "./labelLayers";
 import type { CityLabel } from "./placeLabels";
 import { addRoadLayers, ROAD, ROUTE_RISKS, ROUTES } from "./roadLayers";
@@ -11,7 +12,7 @@ import { cityNames, collect, riskyStretches, roadStretches, routeLines } from ".
 
 /** Adds the trip's layers, empty until they are given something to show. */
 export function addTripLayers(map: MapLibreMap) {
-  addHeatLayer(map);
+  addGlowLayers(map);
   for (const id of [ROUTES, ROUTE_RISKS, ROAD, CITIES]) {
     map.addSource(id, { type: "geojson", data: collect([]) });
   }
@@ -19,9 +20,9 @@ export function addTripLayers(map: MapLibreMap) {
   addLabelLayers(map);
 }
 
-export function showTrip(map: MapLibreMap, trip: Trip | null, drives: Drive[]) {
+export function showTrip(map: MapLibreMap, trip: Trip | null, drives: Drive[], glow: GlowPiece[]) {
   const routes = trip?.routes ?? [];
-  setHeatVisible(map, trip !== null);
+  setGlow(map, glow);
   source(map, ROUTES).setData(routeLines(routes));
   source(map, ROUTE_RISKS).setData(riskyStretches(drives));
 }
