@@ -128,7 +128,8 @@ On the results page the heading shows the same letters (`Wordmark.tsx`, from `lo
 
 The list of routes is a race. Every route is a straight road with a truck, and all roads share one scale of
 time with the slider below them. So the trucks always stand in one column above the slider's handle, and a
-faster route is a shorter road. The map shows the same trucks on the real roads at the same moment.
+faster route is a shorter road. The map shows only the fastest
+truck, on its real road at the same moment, whichever route is chosen.
 
 ### The clock (`playClock.ts`)
 
@@ -176,7 +177,7 @@ risk everywhere along the routes at the time of the clock, and the marks on it s
 |---|---|
 | `TripMap.tsx`, `useMap.ts` | The map, and what it shows for a trip and a chosen route |
 | `liveTrip.ts`, `overlay.ts`, `camera.ts` | Everything that follows the clock, on a canvas over the map |
-| `convoy.ts`, `arrivalRings.ts` | Trucks that share a road, and the ring that opens at each arrival |
+| `arrivalRings.ts` | The ring that opens when the fastest truck arrives |
 | `calmStyle.ts` | Keeps only water, borders, cities and faint main roads of the base map |
 | `drive.ts` | Where a truck is at each hour, and which checkpoint speaks for each mile |
 | `road.ts`, `geometry.ts` | Places and miles along the drawn line |
@@ -192,8 +193,8 @@ risk everywhere along the routes at the time of the clock, and the marks on it s
   hour at or after the time. It blends only between two full hours.
 - **Miles on the line:** the server thins the line, which shortens winding parts more than straight ones
   (up to 7 miles off on a coast-to-coast trip). So miles are pinned to the checkpoints.
-- **Trucks in the same place** go side by side behind the chosen one, which always keeps its place.
-- **Labels** are placed by our own code after each zoom, because the map library does not know the trucks.
+- **Only the fastest truck drives here,** so that the map stays calm. The lanes show the others.
+- **Labels** are placed by our own code after each zoom, because the map library does not know the truck.
 
 ## API
 

@@ -2,6 +2,7 @@ import { expect, test } from "vitest";
 
 import { makeStraightRoute } from "../testTrips";
 import {
+  fastestDrive,
   checkpointAtMile,
   forecastHour,
   hourAtMile,
@@ -61,4 +62,10 @@ test.each([
   [2, 4 / 3],
 ])("after %d hours from 14:20, the forecast from 15:00 is at hour %d", (hour, expected) => {
   expect(forecastHour(DEPARTURE, "2026-12-28T15:00:00Z", hour)).toBeCloseTo(expected);
+});
+
+test("the fastest drive arrives first, and in a tie the better route counts", () => {
+  const at = (arrivalHour: number) => ({ ...drive, arrivalHour });
+  const drives = [at(9), at(7), at(7), at(8)];
+  expect(fastestDrive(drives)).toBe(drives[1]);
 });

@@ -18,7 +18,6 @@ export type TruckLook = {
   weatherSeconds: number;
   /** How far the ink fades to grey, from 0 for the chosen truck to 1. */
   paleness?: number;
-  opacity?: number;
 };
 
 const INK_LIGHTNESS = [29, 28, 26];
@@ -42,7 +41,7 @@ export function createTruckPainter(context: CanvasRenderingContext2D) {
   const wheels = new Path2D(TRUCK_ICON.wheels);
 
   return function paintTruck(x: number, y: number, look: TruckLook) {
-    const { widthPx, progress, weatherSeconds: seconds, paleness = 0, opacity = 1 } = look;
+    const { widthPx, progress, weatherSeconds: seconds, paleness = 0 } = look;
     const { wind, rain, snow } = strengthsOf(look.weather);
     const scale = widthPx / TRUCK_ICON.width;
     const pixel = 1 / scale;
@@ -50,7 +49,6 @@ export function createTruckPainter(context: CanvasRenderingContext2D) {
     const air = { seconds, ink, pixel };
 
     context.save();
-    context.globalAlpha = opacity;
     context.lineCap = "round";
     context.lineJoin = "round";
     context.translate(x, y);

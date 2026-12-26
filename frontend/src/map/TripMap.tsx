@@ -1,5 +1,5 @@
 import "maplibre-gl/dist/maplibre-gl.css";
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo } from "react";
 
 import type { Trip, TripRequest } from "../api";
 import type { PlayClock } from "../playClock";
@@ -12,7 +12,7 @@ import { showCityNames, showDrive, showTrip } from "./tripLayers";
 import { useMap } from "./useMap";
 import { usePointedCheckpoint } from "./usePointedCheckpoint";
 
-// Room for the trucks, their weather and the names of the cities.
+// Room for the truck, its weather and the names of the cities.
 const FIT_PADDING = { top: 90, right: 84, bottom: 84, left: 70 };
 const SMALL_FIT_PADDING = { top: 44, right: 50, bottom: 66, left: 50 };
 /** Two places in one town should still show the town. */
@@ -39,8 +39,6 @@ export default function TripMap({
   const drives = useMemo(() => trip?.routes.map(planDrive) ?? [], [trip]);
   const drive = drives[selectedIndex];
   const checkpoint = usePointedCheckpoint(map, drive, onSelectRoute);
-  const liveTrip = useRef<ReturnType<typeof createLiveTrip>>(null);
-  const latestIndex = useRef(selectedIndex);
 
   useEffect(() => {
     if (!map) return;
@@ -59,20 +57,12 @@ export default function TripMap({
   }, [map, drive]);
 
   useEffect(() => {
-    latestIndex.current = selectedIndex;
-    liveTrip.current?.choose(selectedIndex);
-  }, [selectedIndex]);
-
-  // Another choice changes what is already moving, and must not start it anew.
-  useEffect(() => {
     if (!map || !trip || !clock) return;
-    const live = createLiveTrip(map, trip, drives, clock, latestIndex.current);
-    liveTrip.current = live;
+    const live = createLiveTrip(map, trip, drives, clock);
     map.once("idle", clock.autoplay);
     return () => {
       map.off("idle", clock.autoplay);
       live.remove();
-      liveTrip.current = null;
     };
   }, [map, trip, drives, clock]);
 

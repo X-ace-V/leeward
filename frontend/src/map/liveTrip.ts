@@ -6,8 +6,7 @@ import { createTruckPainter } from "../truck/truckPainter";
 import { truckStateAt } from "../truck/truckWeather";
 import { createArrivalRings } from "./arrivalRings";
 import { type Camera, placeOnScreen, readCamera, toPixel } from "./camera";
-import { lineUpTrucks, quietTruckOpacity } from "./convoy";
-import { type Drive, forecastHour, headsWest, truckPosition } from "./drive";
+import { type Drive, fastestDrive, forecastHour, headsWest, truckPosition } from "./drive";
 import { toMercator } from "./geometry";
 import { buildTripHeatGrid, showHeat } from "./heatLayer";
 import { createKeepOut } from "./keepOut";
@@ -18,21 +17,16 @@ import { createOverlay } from "./overlay";
 /** Puts the wheels just above the widest road. */
 const ABOVE_ROAD_PX = 5;
 const ROAD_REACH_PX = 8;
-const TRUCK_WIDTHS = {
-  wide: { chosen: 60, other: 44 },
-  small: { chosen: 46, other: 34 },
-};
-const QUIET_PALENESS = 0.42;
+const TRUCK_WIDTH = { wide: 60, small: 46 };
 /** While it plays, a finer step of the haze would not be seen. */
 const HAZE_STEP_HOURS = 1 / 12;
 
-/** Everything on the map that follows the clock: the haze, the weather drawn on it and the trucks. */
+/** Everything on the map that follows the clock: the haze, the weather drawn on it and the fastest truck. */
 export function createLiveTrip(
   map: MapLibreMap,
   trip: Trip,
   drives: Drive[],
   clock: PlayClock,
-  chosenAtFirst: number,
 ) {
   const grid = buildTripHeatGrid(trip);
   const landWeather = createLandWeather(grid, trip.heatmap.points);
@@ -41,10 +35,10 @@ export function createLiveTrip(
   const paintTruck = overlay && createTruckPainter(overlay.context);
   const rings = createArrivalRings(map);
   const smallScreen = matchMedia("(max-width: 799px)");
+  const fastest = fastestDrive(drives);
   const departure = drives[0]!.checkpoints[0]!.eta;
   const forecastHourAt = (hour: number) => forecastHour(departure, trip.heatmap.start, hour);
 
-  let chosenIndex = chosenAtFirst;
   let shown = clock.getState();
   let shownHazeHour: number | undefined;
   let hasMoved = false;
@@ -74,56 +68,33 @@ export function createLiveTrip(
     if (landWeather.prepare(camera, overlay.view)) keepRoadsClear(camera);
     overlay.clear();
     landWeather.paint(overlay.context, camera, forecastHourAt(shown.hour), shown.weatherSeconds);
-    paintTrucks(camera);
+    paintFastestTruck(camera);
   }
 
-  function paintTrucks(camera: Camera) {
+  function paintFastestTruck(camera: Camera) {
     const hour = clock.canTravel ? shown.hour : 0;
-    const widths = smallScreen.matches ? TRUCK_WIDTHS.small : TRUCK_WIDTHS.wide;
-    const goesWest = headsWest(drives[0]!);
-    const places = drives.map((drive) => placeOnScreen(camera, truckPosition(drive, hour)));
-    const trucks = lineUpTrucks(places, chosenIndex, widths.chosen, goesWest);
-
-    const paintOne = (index: number) => {
-      const [drive, truck] = [drives[index]!, trucks[index]!];
-      const isChosen = index === chosenIndex;
-      const opacity = isChosen
-        ? 1
-        : quietTruckOpacity(truck, hour, drive.arrivalHour, clock.lastArrivalHour);
-      if (opacity === 0) return;
-      paintTruck!(truck.x, truck.y - ABOVE_ROAD_PX, {
-        ...truckStateAt(drive, hour),
-        widthPx: isChosen ? widths.chosen : widths.other,
-        paleness: isChosen ? 0 : QUIET_PALENESS,
-        headsWest: goesWest,
-        // Otherwise the same drops would fall around every truck.
-        weatherSeconds: shown.weatherSeconds + index * 1.7,
-        opacity,
-      });
-    };
-    for (let index = drives.length - 1; index >= 0; index--) {
-      if (index !== chosenIndex) paintOne(index);
-    }
-    paintOne(chosenIndex);
+    const { x, y } = placeOnScreen(camera, truckPosition(fastest, hour));
+    paintTruck!(x, y - ABOVE_ROAD_PX, {
+      ...truckStateAt(fastest, hour),
+      widthPx: smallScreen.matches ? TRUCK_WIDTH.small : TRUCK_WIDTH.wide,
+      headsWest: headsWest(fastest),
+      weatherSeconds: shown.weatherSeconds,
+    });
   }
 
   function handleTime() {
     const before = shown;
     shown = clock.getState();
     updateHaze();
-    if (before.status === "playing" && clock.canTravel) openRings(before.hour);
+    const { arrivalHour, road } = fastest;
+    const hasJustArrived = before.hour < arrivalHour && shown.hour >= arrivalHour;
+    if (before.status === "playing" && clock.canTravel && hasJustArrived) rings.open(road.points.at(-1)!);
     // The map paints next in this case, and both have to move in the same frame.
     if (map.isMoving()) {
       hasMoved = true;
       map.triggerRepaint();
     } else {
       paint();
-    }
-  }
-
-  function openRings(hourBefore: number) {
-    for (const { arrivalHour, road } of drives) {
-      if (hourBefore < arrivalHour && shown.hour >= arrivalHour) rings.open(road.points.at(-1)!);
     }
   }
 
@@ -153,11 +124,6 @@ export function createLiveTrip(
   paint();
 
   return {
-    choose(index: number) {
-      if (index === chosenIndex) return;
-      chosenIndex = index;
-      paint();
-    },
     remove() {
       unsubscribe();
       map.off("move", handleMove);
