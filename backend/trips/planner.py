@@ -2,8 +2,9 @@
 
 from datetime import UTC, timedelta
 
+from trips.answer import badges, can_travel, explain
 from trips.checkpoints import place_checkpoints, simplify
-from trips.risk import Risk, checkpoint_hazard
+from trips.risk import checkpoint_hazard
 from trips.scoring import rank, summarise
 from trips.tomtom import fetch_routes
 from trips.weather import HOUR, fetch_forecasts
@@ -33,11 +34,20 @@ def plan_trip(origin, destination, departure, load_lb, spacing_miles):
         for route_hazards, on_route, route in zip(hazards, checkpoints, routes, strict=True)
     ]
     best_first = rank(scores)
+    ranked_scores = [scores[i] for i in best_first]
     return {
-        "can_travel": scores[best_first[0]].worst_risk != Risk.NO_TRAVEL,
+        "can_travel": can_travel(ranked_scores),
+        "reason": explain(ranked_scores),
         "routes": [
-            _describe_route(routes[i], departure, scores[i], zip(checkpoints[i], weather[i], hazards[i]))
-            for i in best_first
+            {
+                "badges": route_badges,
+                **_describe_route(routes[i], departure, scores[i]),
+                "checkpoints": [
+                    _describe_checkpoint(*stop)
+                    for stop in zip(checkpoints[i], weather[i], hazards[i], strict=True)
+                ],
+            }
+            for i, route_badges in zip(best_first, badges(ranked_scores), strict=True)
         ],
         "heatmap": _heatmap(points, forecasts, first_hour, load_lb),
     }
@@ -61,7 +71,7 @@ def _hazard(weather, load_lb):
     return checkpoint_hazard(weather.wind_mph, weather.rain_in_hr, weather.snow_in_hr, load_lb)
 
 
-def _describe_route(route, departure, score, stops):
+def _describe_route(route, departure, score):
     return {
         "distance_miles": round(route.distance_miles, 2),
         "duration_seconds": round(score.duration_seconds),
@@ -71,7 +81,6 @@ def _describe_route(route, departure, score, stops):
         "average_risk": score.average_risk,
         "miles_by_risk": score.miles_by_risk,
         "points": [_rounded(point, MAP_DECIMALS) for point in simplify(route.points)],
-        "checkpoints": [_describe_checkpoint(*stop) for stop in stops],
     }
 
 

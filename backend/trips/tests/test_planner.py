@@ -56,7 +56,9 @@ class PlanTripTests(SimpleTestCase):
         weather = {"risk": 2, "cause": "rain", "wind_mph": 26.0, "rain_in_hr": 0.3, "snow_in_hr": 0.0}
         self.assertEqual(trip, {
             "can_travel": True,
+            "reason": "It is the only truck route we found.",
             "routes": [{
+                "badges": [],
                 "distance_miles": 100,
                 "duration_seconds": 7200,
                 "arrival": "2026-12-28T16:20:00Z",
@@ -89,6 +91,10 @@ class PlanTripTests(SimpleTestCase):
         trip = self.plan()
         self.assertEqual([r["duration_seconds"] for r in trip["routes"]], [3 * 3600, 2 * 3600])
         self.assertEqual([r["worst_risk"] for r in trip["routes"]], [0, 3])
+        self.assertEqual([r["badges"] for r in trip["routes"]], [["Safest"], ["Fastest"]])
+        self.assertEqual(
+            trip["reason"], "It takes 1 h longer than Route 2, but avoids 75 miles of Severe risk in wind."
+        )
         self.assertEqual(trip["routes"][1]["checkpoints"][-1]["wind_mph"], 46)
 
     def test_checkpoint_uses_the_first_full_hour_at_or_after_its_eta(self):
