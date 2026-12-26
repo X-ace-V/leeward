@@ -1,11 +1,13 @@
-import { RISK_LEVELS, RISKS } from "../risk";
+import type { Risk } from "../api";
+import { RISK_LEVELS } from "../risk";
+import { RoadSample } from "./RoadSample";
 
-export function RiskLegend() {
+export function RiskLegend({ risks }: { risks: Risk[] }) {
   return (
     <ul className="risk-legend" aria-label="Weather risk">
-      {RISKS.map((risk) => (
+      {risks.map((risk) => (
         <li key={risk}>
-          <span className="risk-dot" style={{ background: RISK_LEVELS[risk].colour }} />
+          <RoadSample risk={risk} />
           {RISK_LEVELS[risk].name}
         </li>
       ))}

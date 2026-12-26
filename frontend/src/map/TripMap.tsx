@@ -4,8 +4,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import type { Checkpoint, Trip } from "../api";
 import { CheckpointPopup } from "./CheckpointPopup";
-import { ForecastSlider } from "./ForecastSlider";
-import { RiskLegend } from "./RiskLegend";
+import { planDrive } from "./drive";
+import { TimeCard } from "./TimeCard";
 import { tripBounds } from "./tripGeoJson";
 import { CHECKPOINTS, ROUTES, showSelectedRoute, showTrip } from "./tripLayers";
 import { useMap } from "./useMap";
@@ -69,11 +69,8 @@ export default function TripMap({ trip, selectedIndex, onSelectRoute }: TripMapP
   return (
     <>
       <div ref={container} className="map-canvas" />
-      {trip && (
-        <div ref={key} className="map-key">
-          {map && <ForecastSlider map={map} trip={trip} />}
-          <RiskLegend />
-        </div>
+      {trip && selectedRoute && (
+        <TimeCard ref={key} map={map} trip={trip} drive={planDrive(selectedRoute)} />
       )}
       {/* A checkpoint of another route stays chosen in state, but its dot is gone. */}
       {map && chosenCheckpoint && selectedRoute?.checkpoints.includes(chosenCheckpoint) && (

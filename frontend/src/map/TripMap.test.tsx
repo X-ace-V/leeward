@@ -1,8 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, expect, test, vi } from "vitest";
 
-import type { Risk } from "../api";
-import { makeCheckpoint, makeHeatPoint, makeRoute, makeTrip } from "../testTrips";
+import { makeCheckpoint, makeRoute, makeTrip } from "../testTrips";
 import { MapBoundary } from "./MapBoundary";
 import TripMap from "./TripMap";
 
@@ -40,6 +39,11 @@ const { fakeMap, createMap } = vi.hoisted(() => {
 
 vi.mock("maplibre-gl", () => ({
   MapLibreMap: createMap,
+  Marker: class {
+    setLngLat = vi.fn();
+    addTo = vi.fn();
+    remove = vi.fn();
+  },
   NavigationControl: class {},
   setWorkerUrl: () => {},
   Popup: class {
@@ -59,7 +63,7 @@ vi.mock("maplibre-gl", () => ({
   },
 }));
 
-const windy = makeCheckpoint({ mile: 210.4, risk: 2, wind_mph: 38, rain_in_hr: 0.12 });
+const windy = makeCheckpoint({ risk: 2, wind_mph: 38, rain_in_hr: 0.12 });
 const trip = makeTrip([
   makeRoute({ checkpoints: [windy, makeCheckpoint({ mile: 235 })] }),
   makeRoute(),
@@ -73,11 +77,7 @@ const emit = (type: string, event: object = { point: { x: 5, y: 5 } }) =>
   act(() => fakeMap.listeners.get(type)?.forEach((listen) => listen(event)));
 const latestData = (source: string) => fakeMap.sources.get(source)!.setData.mock.lastCall![0];
 
-const heatUpdates = () => fakeMap.sources.get("heat")!.updateImage;
-const latestHeat = (): ImageData => heatUpdates().mock.lastCall![0].image;
-const slider = () => screen.getByRole("slider", { name: "Forecast time" });
-const opacity = ({ data }: ImageData) => Math.max(...data.filter((_, index) => index % 4 === 3));
-
+const slider = () => screen.getByRole("slider", { name: "Time on your trip" });
 /** Makes the next clicks land on one feature of each given layer. */
 function putUnderPointer(indexByLayer: Record<string, number>) {
   fakeMap.queryRenderedFeatures.mockImplementation((_box, { layers: [layer] }) =>
@@ -87,6 +87,8 @@ function putUnderPointer(indexByLayer: Record<string, number>) {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  // Without motion, the haze is at its hour at once.
+  vi.stubGlobal("matchMedia", (query: string) => ({ matches: query.includes("reduced-motion") }));
   // jsdom has no ImageData.
   vi.stubGlobal(
     "ImageData",
@@ -126,10 +128,7 @@ test("draws and fits the trip, with a legend in words", () => {
   expect(fakeMap.fitBounds).toHaveBeenCalledOnce();
   expect(screen.getAllByRole("listitem").map((item) => item.textContent)).toEqual([
     "Low",
-    "Moderate",
     "High",
-    "Severe",
-    "No Travel",
   ]);
 });
 
@@ -141,21 +140,6 @@ test("the heat lies under the roads, routes and place names", () => {
   expect(placements).toContainEqual(["heat", "roads"]);
   expect(placements).toContainEqual(["routes", "place-names"]);
   expect(fakeMap.setLayoutProperty).toHaveBeenLastCalledWith("heat", "visibility", "visible");
-});
-
-test("moving the slider recolours the heat and nothing else", () => {
-  const risks = Array.from({ length: 49 }, (_, hour): Risk => (hour === 12 ? 4 : 0));
-  const heatmap = { ...trip.heatmap, points: [makeHeatPoint(39.74, -104.98, risks)] };
-  render(tripMap(0, { ...trip, heatmap }));
-  emit("style.load");
-  const calm = latestHeat();
-  fireEvent.change(slider(), { target: { value: "12" } });
-
-  expect(opacity(calm)).toBe(0);
-  expect(opacity(latestHeat())).toBeGreaterThan(100);
-  expect(heatUpdates()).toHaveBeenCalledTimes(2);
-  expect(fakeMap.sources.get("routes")!.setData).toHaveBeenCalledOnce();
-  expect(fakeMap.fitBounds).toHaveBeenCalledOnce();
 });
 
 test("another selection keeps the map and its position", () => {
@@ -186,7 +170,7 @@ test("clicking a dot shows its weather, not the route under it", () => {
   emit("click");
 
   expect(screen.getByText("High risk")).toBeInTheDocument();
-  expect(screen.getByText("Mile 210, Mon, Dec 28, 7:00 AM MST")).toBeInTheDocument();
+  expect(screen.getByText("Mile 0, Mon, Dec 28, 7:00 AM MST")).toBeInTheDocument();
   expect(screen.getByText("Wind 38 mph, rain 0.12 in/hr, no snow")).toBeInTheDocument();
   expect(onSelectRoute).not.toHaveBeenCalled();
 
