@@ -43,6 +43,8 @@ Only `tomtom.py` and `weather.py` use the network. Tests replace their HTTP call
 - **Heatmap** hours 0 to 48 count from the first full hour at or after departure (`heatmap.start`).
   It reuses the checkpoint forecasts, so it costs no extra calls. Its points are rounded to 2 decimals
   (about half a mile), so routes that share a road share points.
+  The browser fills the space between points by distance and fades out at the checkpoint spacing plus
+  35 miles. Crowded points count for less, so roads shared by several routes do not look more dangerous.
 
 ## API
 
