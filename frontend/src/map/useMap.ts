@@ -1,4 +1,4 @@
-import { MapLibreMap, NavigationControl, setWorkerUrl } from "maplibre-gl";
+import { type ErrorEvent, MapLibreMap, NavigationControl, setWorkerUrl } from "maplibre-gl";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 import { useEffect, useRef, useState } from "react";
 
@@ -14,6 +14,7 @@ setWorkerUrl(workerUrl);
 export function useMap() {
   const container = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<MapLibreMap | null>(null);
+  const [styleError, setStyleError] = useState<ErrorEvent["error"] | null>(null);
 
   useEffect(() => {
     const newMap = new MapLibreMap({
@@ -25,7 +26,12 @@ export function useMap() {
     });
     newMap.touchZoomRotate.disableRotation();
     newMap.addControl(new NavigationControl({ showCompass: false }));
+    // Only the style itself can fail before it has loaded. Later errors, such as a missing tile,
+    // leave a map that still works.
+    const handleStyleError = ({ error }: ErrorEvent) => setStyleError(error);
+    newMap.on("error", handleStyleError);
     newMap.on("style.load", () => {
+      newMap.off("error", handleStyleError);
       addTripLayers(newMap);
       setMap(newMap);
     });
@@ -35,5 +41,7 @@ export function useMap() {
     };
   }, []);
 
+  // Thrown while rendering, so that MapBoundary shows its message.
+  if (styleError) throw styleError;
   return { container, map };
 }

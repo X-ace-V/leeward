@@ -59,8 +59,8 @@ const onSelectRoute = vi.fn();
 const tripMap = (selectedIndex = 0, shownTrip: typeof trip | null = trip) => (
   <TripMap trip={shownTrip} selectedIndex={selectedIndex} onSelectRoute={onSelectRoute} />
 );
-const emit = (type: string) =>
-  act(() => fakeMap.listeners.get(type)!.forEach((listen) => listen({ point: { x: 5, y: 5 } })));
+const emit = (type: string, event: object = { point: { x: 5, y: 5 } }) =>
+  act(() => fakeMap.listeners.get(type)?.forEach((listen) => listen(event)));
 const latestData = (source: string) => fakeMap.sources.get(source)!.setData.mock.lastCall![0];
 
 /** Makes the next clicks land on one feature of each given layer. */
@@ -160,4 +160,20 @@ test("a browser that cannot draw the map gets an explanation", () => {
   render(<MapBoundary>{tripMap()}</MapBoundary>);
 
   expect(screen.getByText(/The map could not be shown/)).toBeInTheDocument();
+});
+
+test("a map style that fails to load gets the same explanation", () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  render(<MapBoundary>{tripMap()}</MapBoundary>);
+  emit("error", { error: new Error("Failed to fetch") });
+
+  expect(screen.getByText(/The map could not be shown/)).toBeInTheDocument();
+});
+
+test("a failed tile leaves the map in place", () => {
+  render(<MapBoundary>{tripMap()}</MapBoundary>);
+  emit("style.load");
+  emit("error", { error: new Error("Tile not found") });
+
+  expect(screen.queryByText(/The map could not be shown/)).not.toBeInTheDocument();
 });
