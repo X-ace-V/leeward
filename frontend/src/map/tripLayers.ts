@@ -6,35 +6,29 @@ import type { Drive } from "./drive";
 import { addHeatLayer, setHeatVisible } from "./heatLayer";
 import { addLabelLayers, CITIES } from "./labelLayers";
 import type { CityLabel } from "./placeLabels";
-import { addRoadLayers, DOTS, ROAD, ROUTES } from "./roadLayers";
-import {
-  checkpointDots,
-  cityNames,
-  collect,
-  roadStretches,
-  routeLines,
-} from "./tripGeoJson";
+import { addRoadLayers, ROAD, ROUTE_RISKS, ROUTES } from "./roadLayers";
+import { cityNames, collect, riskyStretches, roadStretches, routeLines } from "./tripGeoJson";
 
 /** Adds the trip's layers, empty until they are given something to show. */
 export function addTripLayers(map: MapLibreMap) {
   addHeatLayer(map);
-  for (const id of [ROUTES, ROAD, DOTS, CITIES]) {
+  for (const id of [ROUTES, ROUTE_RISKS, ROAD, CITIES]) {
     map.addSource(id, { type: "geojson", data: collect([]) });
   }
   addRoadLayers(map);
   addLabelLayers(map);
 }
 
-export function showTrip(map: MapLibreMap, trip: Trip | null) {
+export function showTrip(map: MapLibreMap, trip: Trip | null, drives: Drive[]) {
   const routes = trip?.routes ?? [];
   setHeatVisible(map, trip !== null);
   source(map, ROUTES).setData(routeLines(routes));
+  source(map, ROUTE_RISKS).setData(riskyStretches(drives));
 }
 
-/** Draws the chosen road over its own quiet line, so that switching redraws only this one. */
+/** Draws the chosen road over its own thin line, so that switching redraws only this one. */
 export function showDrive(map: MapLibreMap, drive: Drive | undefined) {
   source(map, ROAD).setData(drive ? roadStretches(drive) : collect([]));
-  source(map, DOTS).setData(drive ? checkpointDots(drive) : collect([]));
 }
 
 export function showCityNames(map: MapLibreMap, cities: CityLabel[]) {

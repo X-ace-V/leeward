@@ -1,7 +1,6 @@
 import type { Feature, FeatureCollection, LineString, Point } from "geojson";
 
 import type { Risk, Route } from "../api";
-import { placeDots } from "./checkpointDots";
 import type { Drive } from "./drive";
 import type { LonLat } from "./geometry";
 import type { CityLabel } from "./placeLabels";
@@ -20,16 +19,18 @@ export function routeLines(routes: Route[]): FeatureCollection<LineString, { ind
   );
 }
 
+/** Only where there is risk, as the line below already says the rest. */
+export function riskyStretches(drives: Drive[]): FeatureCollection<LineString, { risk: Risk }> {
+  const stretches = drives.flatMap((drive) => roadStretches(drive).features);
+  return collect(stretches.filter(({ properties }) => properties.risk > 0));
+}
+
 export function roadStretches({ road, stretches }: Drive): FeatureCollection<LineString, { risk: Risk }> {
   return collect(
     stretches.map(({ risk, fromMile, toMile }) =>
       line(roadBetween(road, fromMile, toMile), { risk }),
     ),
   );
-}
-
-export function checkpointDots({ checkpoints }: Drive): FeatureCollection<Point, { minZoom: number }> {
-  return collect(placeDots(checkpoints).map(({ position, minZoom }) => dot(position, { minZoom })));
 }
 
 export function cityNames(cities: CityLabel[]): FeatureCollection<Point, Omit<CityLabel, "position">> {

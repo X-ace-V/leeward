@@ -2,7 +2,7 @@ import { expect, test } from "vitest";
 
 import { makeRoute, makeStraightRoute } from "../testTrips";
 import { planDrive } from "./drive";
-import { roadStretches, routeLines, tripBounds } from "./tripGeoJson";
+import { riskyStretches, roadStretches, routeLines, tripBounds } from "./tripGeoJson";
 
 test("route lines put longitude first and know their route", () => {
   const { features } = routeLines([makeRoute(), makeRoute()]);
@@ -19,6 +19,11 @@ test("the stretches of the road carry their risk", () => {
 
   expect(features.map(({ properties }) => properties.risk)).toEqual([0, 3]);
   expect(features[0]!.geometry.coordinates.at(-1)).toEqual(features[1]!.geometry.coordinates[0]);
+});
+
+test("the other roads show only where there is risk", () => {
+  const drives = [makeStraightRoute([0, 3]), makeStraightRoute([0, 0])].map(planDrive);
+  expect(riskyStretches(drives).features.map(({ properties }) => properties.risk)).toEqual([3]);
 });
 
 test("the bounds hold every route", () => {

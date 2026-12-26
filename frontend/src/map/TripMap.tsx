@@ -35,18 +35,18 @@ export default function TripMap({
 }: TripMapProps) {
   const { container, map } = useMap();
   const card = useRef<HTMLDivElement>(null);
-  const route = trip?.routes[selectedIndex];
-  const drive = useMemo(() => route && planDrive(route), [route]);
+  const drives = useMemo(() => trip?.routes.map(planDrive) ?? [], [trip]);
+  const drive = drives[selectedIndex];
   const checkpoint = usePointedCheckpoint(map, drive, onSelectRoute);
 
   useEffect(() => {
     if (!map) return;
-    showTrip(map, trip);
+    showTrip(map, trip, drives);
     if (!trip) return;
     const bottom = card.current!.offsetHeight + SPACE_BELOW_CARD + FIT_SPACE_ABOVE_CARD;
     const padding = { ...FIT_PADDING, bottom };
     map.fitBounds(tripBounds(trip.routes), { padding, maxZoom: CLOSEST_FIT, duration: 0 });
-  }, [map, trip]);
+  }, [map, trip, drives]);
 
   useEffect(() => {
     if (map) showDrive(map, drive);

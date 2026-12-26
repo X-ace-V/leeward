@@ -4,12 +4,14 @@ import { RISK_LEVELS, RISKS } from "../risk";
 
 export const ROUTES = "routes";
 export const ROAD = "road";
-export const DOTS = "checkpoint-dots";
+export const ROUTE_RISKS = "route-risks";
 
 const PAPER = "#ffffff";
 const OTHER_ROUTE = "#aaa69e";
 /** The white edge, on both sides together. */
 const EDGE_PX = 5;
+const OTHER_ROUTE_PX = 2.5;
+const OTHER_RISK_PX = 3;
 
 const byRisk = <T>(valueOf: (level: (typeof RISK_LEVELS)[0]) => T) =>
   [
@@ -19,7 +21,7 @@ const byRisk = <T>(valueOf: (level: (typeof RISK_LEVELS)[0]) => T) =>
     valueOf(RISK_LEVELS[0]),
   ] as unknown as ExpressionSpecification;
 
-/** The quiet lines of all routes, the chosen road in the colours of its risk, and its dots. */
+/** All routes as thin lines, and the chosen road as a thick one, in the colours of their risks. */
 export function addRoadLayers(map: MapLibreMap) {
   // Lines go under the names on the map, so that it stays readable.
   const firstLabel = map.getStyle().layers.find(({ type }) => type === "symbol")?.id;
@@ -33,7 +35,21 @@ export function addRoadLayers(map: MapLibreMap) {
       type: "line",
       source: ROUTES,
       layout: rounded,
-      paint: { "line-color": OTHER_ROUTE, "line-width": 2.5 },
+      paint: { "line-color": OTHER_ROUTE, "line-width": OTHER_ROUTE_PX },
+    },
+    firstLabel,
+  );
+  map.addLayer(
+    {
+      id: ROUTE_RISKS,
+      type: "line",
+      source: ROUTE_RISKS,
+      layout: worstOnTop,
+      paint: {
+        "line-color": byRisk(({ colour }) => colour),
+        "line-width": OTHER_RISK_PX,
+        "line-opacity": 0.8,
+      },
     },
     firstLabel,
   );
@@ -67,16 +83,6 @@ export function addRoadLayers(map: MapLibreMap) {
       source: ROAD,
       filter: ["==", ["get", "risk"], 4],
       paint: { "line-color": PAPER, "line-width": 3, "line-dasharray": [2, 2] },
-    },
-    firstLabel,
-  );
-  map.addLayer(
-    {
-      id: DOTS,
-      type: "circle",
-      source: DOTS,
-      filter: ["<=", ["get", "minZoom"], ["zoom"]],
-      paint: { "circle-color": PAPER, "circle-radius": 1.8 },
     },
     firstLabel,
   );
