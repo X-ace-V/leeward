@@ -96,7 +96,7 @@ test("an arrival names the weekday only on another day than the departure", () =
 test.each([
   [[], ""],
   [["Safest"], "Safest"],
-  [["Safest", "Fastest"], "Safest and fastest"],
+  [["Safest", "Fastest"], "Safest, fastest"],
 ] satisfies [Badge[], string][])("badges %j read '%s'", (badges, text) => {
   expect(describeBadges(badges)).toBe(text);
 });

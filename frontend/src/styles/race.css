@@ -34,6 +34,11 @@
   white-space: nowrap;
 }
 
+/* Both badges and the longest arrival have to fit beside the name on most phones. */
+.lane-top span {
+  font-size: 0.875rem;
+}
+
 .lane strong {
   font-size: 1.0625rem;
   font-weight: 500;
@@ -75,6 +80,7 @@
   line-height: 20px;
 }
 
+.lane-top span:not(.arrival),
 .lane .progress {
   overflow: hidden;
   text-overflow: ellipsis;

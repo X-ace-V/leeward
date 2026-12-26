@@ -91,9 +91,9 @@ export function describeRouteRisk({ worst_risk, miles_by_risk, distance_miles }:
   return `${RISK_LEVELS[worst_risk].name} risk for ${share} ${formatMiles(distance_miles)}`;
 }
 
-/** For example "Safest" or "Safest and fastest". */
+/** For example "Safest" or "Safest, fastest". */
 export const describeBadges = (badges: Badge[]) =>
-  badges.map((badge, index) => (index ? badge.toLowerCase() : badge)).join(" and ");
+  badges.map((badge, index) => (index ? badge.toLowerCase() : badge)).join(", ");
 
 /** How a route did once its truck has arrived. Counts whole minutes, like the durations on the page. */
 export function describeFinish(route: Route, routes: Route[]): string {
