@@ -31,6 +31,7 @@ Only `tomtom.py` and `weather.py` use the network. Tests replace their HTTP call
 - **Ranking**, lowest first: No Travel miles, Severe miles, High miles, average risk, travel time.
   Miles are rounded to whole miles and average risk (weighted by miles) to one decimal, so tiny
   differences do not outweigh a much faster route.
+  Any No Travel or Severe stretch counts as at least 1 mile, so a short one never rounds away.
 - **No safe route:** if every route has No Travel miles, the app says not to go.
 - **Truck weight** sent to TomTom is the load plus 35,000 lb for an empty tractor and trailer.
 - **Departure** must be from now to 12 days ahead, so the trip and heatmap fit the 16-day forecast.
