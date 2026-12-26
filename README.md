@@ -2,6 +2,8 @@
 
 Helps a truck driver pick the safest route, based on weather, load weight and travel time.
 
+**Try it: https://leeward-psi.vercel.app**
+
 ## Use it
 
 1. **Answer four questions:** where from, where to, when you are leaving, and how heavy your load is.
@@ -67,11 +69,10 @@ Open the address that the second command prints.
 
 ## Host it for free
 
-[Render](https://render.com) runs the whole app as one free web service, described in `render.yaml`.
+[Vercel](https://vercel.com) serves the page and runs the backend under `/api`, as described in `vercel.json`.
 
-1. Sign in to Render with GitHub and give it access to this repository.
-2. Choose **New > Blueprint** and connect the repository.
-3. Paste your TomTom key when asked, then choose **Deploy Blueprint**.
+1. Sign in to Vercel with GitHub, choose **Add New > Project** and import this repository.
+2. Add `TOMTOM_API_KEY` and `DJANGO_SECRET_KEY` as environment variables. Leave out `DJANGO_DEBUG`.
+3. Choose **Deploy**.
 
-Render makes the secret key itself and deploys again after each push to `main`.
-A free app sleeps after 15 quiet minutes, so the next visit takes about a minute to open.
+Vercel deploys again after each push to `main`.
