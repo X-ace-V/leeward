@@ -9,7 +9,8 @@ from django.conf import settings
 from trips.types import Place, Point, Progress, Route, TripError
 
 BASE_URL = "https://api.tomtom.com"
-TIMEOUT_SECONDS = 30  # a coast-to-coast trip takes about 8
+TIMEOUT_SECONDS = 30
+ROUTES_TIMEOUT_SECONDS = 60  # three routes from coast to coast can take over 20
 MAX_SUGGESTIONS = 5
 
 EMPTY_TRUCK_LB = 35_000
@@ -47,7 +48,7 @@ def fetch_routes(origin, destination, departure, load_lb):
         "maxAlternatives": ROUTE_OPTIONS - 1,
         "extendedRouteRepresentation": ["distance", "travelTime"],
     }
-    routes = _fetch(path, params, _routes)
+    routes = _fetch(path, params, _routes, timeout=ROUTES_TIMEOUT_SECONDS)
     if not routes:
         raise TripError(NO_ROUTE, 422)
     while len(routes) < ROUTE_OPTIONS:
@@ -95,7 +96,7 @@ def _enters(route, area):
     )
 
 
-def _fetch(path, params, parse, body=None):
+def _fetch(path, params, parse, body=None, timeout=TIMEOUT_SECONDS):
     if not settings.TOMTOM_API_KEY:
         raise TripError("The map service is not set up. Add TOMTOM_API_KEY to the .env file.", 503)
     send = requests.post if body else requests.get
@@ -104,7 +105,7 @@ def _fetch(path, params, parse, body=None):
             BASE_URL + path,
             params={"key": settings.TOMTOM_API_KEY, **params},
             json=body,
-            timeout=TIMEOUT_SECONDS,
+            timeout=timeout,
         )
     except requests.RequestException:
         # "from None" because the original message contains the URL, and so the API key.

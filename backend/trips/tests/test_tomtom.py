@@ -104,7 +104,14 @@ class FetchRoutesTests(TomTomTestCase):
             "maxAlternatives": 2,
             "extendedRouteRepresentation": ["distance", "travelTime"],
         })
-        self.assertGreater(self.get.call_args.kwargs["timeout"], 0)
+
+    def test_waits_longer_for_routes_than_for_places(self):
+        self.get.side_effect = [reply({"routes": [ROUTE]}), reply({"results": []})]
+        fetch_routes(DENVER, OMAHA, DEPARTURE, 30_000)
+        search_places("Denver")
+        routes_call, places_call = self.get.call_args_list
+        self.assertGreaterEqual(routes_call.kwargs["timeout"], 60)
+        self.assertLessEqual(places_call.kwargs["timeout"], 30)
 
     def test_reads_every_route_in_miles(self):
         self.get.return_value = reply({"routes": [ROUTE, ROUTE, ROUTE]})
