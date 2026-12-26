@@ -38,6 +38,7 @@ const { fakeMap, createMap } = vi.hoisted(() => {
     getZoom: () => 4,
     project: ([lon, lat]: [number, number]) => ({ x: (lon + 110) * 20, y: (50 - lat) * 20 }),
     setLayoutProperty: vi.fn(),
+    setPaintProperty: vi.fn(),
     fitBounds: vi.fn(),
     remove: vi.fn(),
     queryRenderedFeatures: vi.fn(),
