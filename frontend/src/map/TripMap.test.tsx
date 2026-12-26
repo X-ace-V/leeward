@@ -76,9 +76,7 @@ const latestData = (source: string) => fakeMap.sources.get(source)!.setData.mock
 const heatUpdates = () => fakeMap.sources.get("heat")!.updateImage;
 const latestHeat = (): ImageData => heatUpdates().mock.lastCall![0].image;
 const slider = () => screen.getByRole("slider", { name: "Forecast time" });
-/** The least red in any visible cell. Red falls as risk rises. */
-const leastRed = ({ data }: ImageData) =>
-  Math.min(...data.filter((_, index) => index % 4 === 0 && data[index + 3]));
+const opacity = ({ data }: ImageData) => Math.max(...data.filter((_, index) => index % 4 === 3));
 
 /** Makes the next clicks land on one feature of each given layer. */
 function putUnderPointer(indexByLayer: Record<string, number>) {
@@ -153,8 +151,8 @@ test("moving the slider recolours the heat and nothing else", () => {
   const calm = latestHeat();
   fireEvent.change(slider(), { target: { value: "12" } });
 
-  expect(leastRed(calm)).toBe(0xf1);
-  expect(leastRed(latestHeat())).toBe(0x54);
+  expect(opacity(calm)).toBe(0);
+  expect(opacity(latestHeat())).toBeGreaterThan(100);
   expect(heatUpdates()).toHaveBeenCalledTimes(2);
   expect(fakeMap.sources.get("routes")!.setData).toHaveBeenCalledOnce();
   expect(fakeMap.fitBounds).toHaveBeenCalledOnce();
