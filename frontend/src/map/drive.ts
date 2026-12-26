@@ -1,4 +1,4 @@
-import type { Checkpoint, Risk, Route } from "../api";
+import type { Cause, Checkpoint, Risk, Route } from "../api";
 import { firstIndexAbove, interpolate, type LonLat } from "./geometry";
 import { measureRoad, pointAtMile, type Road } from "./road";
 
@@ -15,8 +15,8 @@ export type Drive = {
   stretches: Stretch[];
 };
 
-/** A part of the road with the same risk throughout, when the truck gets there. */
-export type Stretch = { risk: Risk; fromMile: number; toMile: number };
+/** A part of the road, with the weather when the truck gets there. */
+export type Stretch = { risk: Risk; cause: Cause | null; fromMile: number; toMile: number };
 
 export function planDrive(route: Route): Drive {
   const { checkpoints } = route;
@@ -38,16 +38,33 @@ export function fastestDrive(drives: Drive[]): Drive {
 }
 
 /** Each checkpoint speaks for the road halfway to its neighbours, as in the miles by risk. */
-export function riskStretches(checkpoints: Checkpoint[]): Stretch[] {
-  const stretches: Stretch[] = [];
-  checkpoints.forEach(({ mile, risk }, index) => {
-    const next = checkpoints[index + 1];
-    const toMile = next ? (mile + next.mile) / 2 : mile;
-    const last = stretches.at(-1);
-    if (last?.risk === risk) last.toMile = toMile;
-    else stretches.push({ risk, fromMile: last?.toMile ?? 0, toMile });
-  });
-  return stretches;
+export function checkpointStretches(checkpoints: Checkpoint[]): Stretch[] {
+  return checkpoints.map(({ mile, risk, cause }, index) => ({
+    risk,
+    cause,
+    fromMile: (mile + (checkpoints[index - 1]?.mile ?? mile)) / 2,
+    toMile: (mile + (checkpoints[index + 1]?.mile ?? mile)) / 2,
+  }));
+}
+
+export const riskStretches = (checkpoints: Checkpoint[]) => joinAlike(checkpointStretches(checkpoints), "risk");
+
+/** Only where there is a risk. Each has the worst risk on its way. */
+export const causeStretches = (checkpoints: Checkpoint[]) =>
+  joinAlike(checkpointStretches(checkpoints), "cause").filter(({ cause }) => cause !== null);
+
+function joinAlike(stretches: Stretch[], key: "risk" | "cause"): Stretch[] {
+  const joined: Stretch[] = [];
+  for (const stretch of stretches) {
+    const last = joined.at(-1);
+    if (last?.[key] === stretch[key]) {
+      last.toMile = stretch.toMile;
+      if (stretch.risk > last.risk) last.risk = stretch.risk;
+    } else {
+      joined.push({ ...stretch });
+    }
+  }
+  return joined;
 }
 
 /** The checkpoint that speaks for this mile. */
@@ -72,8 +89,8 @@ export function hourAtMile({ hours, miles }: Drive, mile: number): number {
 
 export const headsWest = ({ road: { points } }: Drive) => points.at(-1)![0] < points[0]![0];
 
-/** The hour of the forecast at an hour of the drive. Most often it lies between two full hours. */
+/** The hour of the forecast that counts at an hour of the drive: the first full one, as for the checkpoints. */
 export function forecastHour(departure: string, forecastStart: string, hour: number): number {
-  const time = Date.parse(departure) + hour * HOUR_MS;
-  return Math.max(0, (time - Date.parse(forecastStart)) / HOUR_MS);
+  const time = Math.round(Date.parse(departure) + hour * HOUR_MS);
+  return Math.max(0, Math.ceil((time - Date.parse(forecastStart)) / HOUR_MS));
 }
