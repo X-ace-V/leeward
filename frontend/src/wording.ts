@@ -10,6 +10,13 @@ const timeFormat = new Intl.DateTimeFormat("en-US", {
   timeZoneName: "short",
 });
 
+const sliderTimeFormat = new Intl.DateTimeFormat("en-US", {
+  weekday: "short",
+  hour: "numeric",
+  minute: "2-digit",
+  timeZoneName: "short",
+});
+
 export const routeName = (index: number) => `Route ${index + 1}`;
 
 /** In the viewer's own time zone, which the text names. */
@@ -34,6 +41,11 @@ export function describeDeparture(localTime: string): { time: string; zone: stri
 
 function zoneName(time: Date): string {
   return timeFormat.formatToParts(time).find(({ type }) => type === "timeZoneName")!.value;
+}
+
+/** Short, as the slider covers two days, and in the viewer's own time zone. */
+export function formatSliderTime(departure: string, hour: number): string {
+  return sliderTimeFormat.format(new Date(Date.parse(departure) + hour * 3_600_000)).replace(",", "");
 }
 
 /** The slider counts from the start of the forecast, which is when the truck leaves. */
@@ -78,6 +90,13 @@ export function describeWeather({ wind_mph, rain_in_hr, snow_in_hr }: Checkpoint
   const rain = rain_in_hr > 0 ? `rain ${rain_in_hr} in/hr` : "no rain";
   const snow = snow_in_hr > 0 ? `snow ${snow_in_hr} in/hr` : "no snow";
   return `Wind ${wind_mph} mph, ${rain}, ${snow}`;
+}
+
+/** Names only the weather there is, for example "wind 38 mph, snow 0.3 in/hr". */
+export function describeWeatherBriefly({ wind_mph, rain_in_hr, snow_in_hr }: Checkpoint): string {
+  const rain = rain_in_hr > 0 && `rain ${rain_in_hr} in/hr`;
+  const snow = snow_in_hr > 0 && `snow ${snow_in_hr} in/hr`;
+  return [`wind ${wind_mph} mph`, rain, snow].filter(Boolean).join(", ");
 }
 
 /** The first place on the route where the weather is at its worst. */

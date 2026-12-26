@@ -7,11 +7,13 @@ import {
   describeMilesByRisk,
   describeTimeZone,
   describeWeather,
+  describeWeatherBriefly,
   describeWorstWeather,
   explainChoice,
   formatDuration,
   formatForecastTime,
   formatMiles,
+  formatSliderTime,
   formatTime,
 } from "./wording";
 
@@ -119,4 +121,19 @@ test("a forecast hour is shown in local time", () => {
 
 test("a forecast hour is a real hour later when the clocks change", () => {
   expect(formatForecastTime("2027-03-14T08:00:00Z", 1)).toBe("Sun, Mar 14, 3:00 AM MDT");
+});
+
+test("the slider's time is short and local", () => {
+  expect(formatSliderTime("2026-12-28T14:00:00Z", 0.25)).toBe("Mon 7:15 AM MST");
+  expect(formatSliderTime("2026-12-28T14:00:00Z", 48)).toBe("Wed 7:00 AM MST");
+});
+
+test("an hour on the slider is a real hour when the clocks change", () => {
+  expect(formatSliderTime("2027-03-14T08:00:00Z", 1)).toBe("Sun 3:00 AM MDT");
+});
+
+test("a brief description leaves out the weather that there is not", () => {
+  expect(describeWeatherBriefly(makeCheckpoint({ snow_in_hr: 0.3 }))).toBe(
+    "wind 12 mph, snow 0.3 in/hr",
+  );
 });
