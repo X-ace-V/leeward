@@ -4,6 +4,7 @@ import type { SpacingMiles, TripRequest } from "./api";
 import { Field } from "./Field";
 import { PlaceField } from "./PlaceField";
 import { departureLimits, emptyDraft, readDraft, type TripDraft } from "./tripDraft";
+import { describeTimeZone } from "./wording";
 
 type TripFormProps = {
   isPlanning: boolean;
@@ -52,6 +53,7 @@ export function TripForm({ isPlanning, onSubmit }: TripFormProps) {
         type="datetime-local"
         {...departureLimits(new Date())}
         value={draft.departure}
+        hint={describeTimeZone(draft.departure)}
         error={errors.departure}
         onChange={(event) => update({ departure: event.target.value })}
       />

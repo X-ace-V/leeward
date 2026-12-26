@@ -17,6 +17,14 @@ export function formatTime(isoTime: string): string {
   return timeFormat.format(new Date(isoTime));
 }
 
+/** Takes the value of a datetime-local input, because the zone's name depends on the date. */
+export function describeTimeZone(localTime: string): string {
+  const time = new Date(localTime);
+  if (Number.isNaN(time.getTime())) return "In your time zone";
+  const zone = timeFormat.formatToParts(time).find(({ type }) => type === "timeZoneName")!;
+  return `In your time zone, ${zone.value}`;
+}
+
 /** The slider counts from the start of the forecast, which is when the truck leaves. */
 export function describeForecastHour(hour: number): string {
   if (hour === 0) return "Weather risk when you leave";
@@ -32,7 +40,8 @@ export function formatForecastTime(start: string, hour: number): string {
 export function formatDuration(seconds: number): string {
   const minutes = toMinutes(seconds);
   const hours = Math.floor(minutes / 60);
-  return [hours && `${hours} h`, minutes % 60 && `${minutes % 60} min`].filter(Boolean).join(" ");
+  const parts = [hours && `${hours} h`, minutes % 60 && `${minutes % 60} min`];
+  return parts.filter(Boolean).join(" ") || "0 min";
 }
 
 export function formatWholeNumber(value: number): string {

@@ -5,6 +5,7 @@ import { makeCheckpoint, makeRoute } from "./testTrips";
 import {
   describeForecastHour,
   describeMilesByRisk,
+  describeTimeZone,
   describeWeather,
   describeWorstWeather,
   explainChoice,
@@ -19,6 +20,16 @@ test("times are local and name their zone", () => {
 });
 
 test.each([
+  ["2026-12-28T07:00", "In your time zone, MST"],
+  ["2027-03-14T01:59", "In your time zone, MST"],
+  ["2027-03-14T03:00", "In your time zone, MDT"],
+  ["", "In your time zone"],
+])("the zone in force at '%s' is '%s'", (localTime, text) => {
+  expect(describeTimeZone(localTime)).toBe(text);
+});
+
+test.each([
+  [20, "0 min"],
   [35 * 60, "35 min"],
   [2 * 3600, "2 h"],
   [9 * 3600 + 40 * 60, "9 h 40 min"],

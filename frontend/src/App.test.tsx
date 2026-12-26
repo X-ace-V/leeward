@@ -69,6 +69,14 @@ test("sends a changed departure and spacing", async () => {
   );
 });
 
+test("names the time zone of the chosen departure", () => {
+  const departure = screen.getByLabelText("When are you leaving?");
+  expect(departure).toHaveAccessibleDescription("In your time zone, MST");
+
+  fireEvent.change(departure, { target: { value: "2027-07-01T07:00" } });
+  expect(departure).toHaveAccessibleDescription("In your time zone, MDT");
+});
+
 test("explains each missing answer and moves to the first", async () => {
   fireEvent.change(screen.getByLabelText("When are you leaving?"), { target: { value: "" } });
   await userEvent.click(submitButton());
@@ -79,7 +87,7 @@ test("explains each missing answer and moves to the first", async () => {
   expect(origin).toHaveAccessibleDescription(CHOOSE_A_PLACE);
   expect(screen.getByLabelText("Where to?")).toHaveAccessibleDescription(CHOOSE_A_PLACE);
   expect(screen.getByLabelText("When are you leaving?")).toHaveAccessibleDescription(
-    "Choose a date and time.",
+    "Choose a date and time. In your time zone",
   );
   expect(screen.getByLabelText("How heavy is your load, in pounds?")).toHaveAccessibleDescription(
     "Enter the weight as a number, like 30,000.",
