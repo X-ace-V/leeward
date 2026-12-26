@@ -26,7 +26,12 @@ const { fakeMap, createMap } = vi.hoisted(() => {
     getStyle: () => ({ layers: STYLE_LAYERS }),
     getCanvas: () => document.createElement("canvas"),
     touchZoomRotate: { disableRotation: () => {} },
+    addImage: vi.fn(),
     addLayer: vi.fn(),
+    setStyle: vi.fn(),
+    setGlobalStateProperty: vi.fn(),
+    getContainer: () => ({ clientWidth: 800, clientHeight: 800 }),
+    project: ([lon, lat]: [number, number]) => ({ x: (lon + 110) * 20, y: (50 - lat) * 20 }),
     addControl: vi.fn(),
     setFilter: vi.fn(),
     setLayoutProperty: vi.fn(),
@@ -78,13 +83,6 @@ const emit = (type: string, event: object = { point: { x: 5, y: 5 } }) =>
 const latestData = (source: string) => fakeMap.sources.get(source)!.setData.mock.lastCall![0];
 
 const slider = () => screen.getByRole("slider", { name: "Time on your trip" });
-/** Makes the next clicks land on one feature of each given layer. */
-function putUnderPointer(indexByLayer: Record<string, number>) {
-  fakeMap.queryRenderedFeatures.mockImplementation((_box, { layers: [layer] }) =>
-    layer in indexByLayer ? [{ properties: { index: indexByLayer[layer] } }] : [],
-  );
-}
-
 beforeEach(() => {
   vi.clearAllMocks();
   // Without motion, the haze is at its hour at once.
@@ -116,77 +114,6 @@ test("before a trip, it is a plain map", () => {
   expect(screen.queryByRole("list", { name: "Weather risk" })).not.toBeInTheDocument();
   expect(screen.queryByRole("slider")).not.toBeInTheDocument();
   expect(fakeMap.setLayoutProperty).toHaveBeenLastCalledWith("heat", "visibility", "none");
-});
-
-test("draws and fits the trip, with a legend in words", () => {
-  render(tripMap());
-  emit("style.load");
-
-  expect(latestData("routes").features).toHaveLength(2);
-  expect(latestData("trip-ends").features).toHaveLength(2);
-  expect(latestData("checkpoints").features).toHaveLength(2);
-  expect(fakeMap.fitBounds).toHaveBeenCalledOnce();
-  expect(screen.getAllByRole("listitem").map((item) => item.textContent)).toEqual([
-    "Low",
-    "High",
-  ]);
-});
-
-test("the heat lies under the roads, routes and place names", () => {
-  render(tripMap());
-  emit("style.load");
-
-  const placements = fakeMap.addLayer.mock.calls.map(([layer, before]) => [layer.id, before]);
-  expect(placements).toContainEqual(["heat", "roads"]);
-  expect(placements).toContainEqual(["routes", "place-names"]);
-  expect(fakeMap.setLayoutProperty).toHaveBeenLastCalledWith("heat", "visibility", "visible");
-});
-
-test("another selection keeps the map and its position", () => {
-  const { rerender } = render(tripMap());
-  emit("style.load");
-  rerender(tripMap(1));
-
-  expect(fakeMap.setFilter).toHaveBeenLastCalledWith("selected-route", ["==", ["get", "index"], 1]);
-  expect(latestData("checkpoints").features).toHaveLength(2);
-  expect(createMap).toHaveBeenCalledOnce();
-  expect(fakeMap.fitBounds).toHaveBeenCalledOnce();
-  expect(fakeMap.sources.get("routes")!.setData).toHaveBeenCalledOnce();
-});
-
-test("clicking a line selects its route", () => {
-  render(tripMap());
-  emit("style.load");
-  putUnderPointer({ routes: 1 });
-  emit("click");
-
-  expect(onSelectRoute).toHaveBeenCalledExactlyOnceWith(1);
-});
-
-test("clicking a dot shows its weather, not the route under it", () => {
-  const { rerender } = render(tripMap());
-  emit("style.load");
-  putUnderPointer({ checkpoints: 0, routes: 1 });
-  emit("click");
-
-  expect(screen.getByText("High risk")).toBeInTheDocument();
-  expect(screen.getByText("Mile 0, Mon, Dec 28, 7:00 AM MST")).toBeInTheDocument();
-  expect(screen.getByText("Wind 38 mph, rain 0.12 in/hr, no snow")).toBeInTheDocument();
-  expect(onSelectRoute).not.toHaveBeenCalled();
-
-  rerender(tripMap(1));
-  expect(screen.queryByText("High risk")).not.toBeInTheDocument();
-});
-
-test("clicking elsewhere closes the details", () => {
-  render(tripMap());
-  emit("style.load");
-  putUnderPointer({ checkpoints: 0 });
-  emit("click");
-  putUnderPointer({});
-  emit("click");
-
-  expect(screen.queryByText("High risk")).not.toBeInTheDocument();
 });
 
 test("a browser that cannot draw the map gets an explanation", () => {

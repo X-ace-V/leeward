@@ -2,6 +2,7 @@ import { type ErrorEvent, MapLibreMap, NavigationControl, setWorkerUrl } from "m
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 import { useEffect, useRef, useState } from "react";
 
+import { calmStyle } from "./calmStyle";
 import { addTripLayers } from "./tripLayers";
 
 const STYLE_URL = "https://tiles.openfreemap.org/styles/positron";
@@ -19,7 +20,6 @@ export function useMap() {
   useEffect(() => {
     const newMap = new MapLibreMap({
       container: container.current!,
-      style: STYLE_URL,
       bounds: CONTINENTAL_US,
       attributionControl: { compact: false },
       dragRotate: false,
@@ -35,6 +35,7 @@ export function useMap() {
       addTripLayers(newMap);
       setMap(newMap);
     });
+    newMap.setStyle(STYLE_URL, { transformStyle: (_, style) => calmStyle(style) });
     return () => {
       setMap(null);
       newMap.remove();
