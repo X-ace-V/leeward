@@ -1,12 +1,20 @@
 import type { Heatmap } from "../api";
+import {
+  degreesAround,
+  latitudeAt,
+  type LonLat,
+  mercatorY,
+  milesBetween,
+  RADIANS,
+} from "./geometry";
 
-const EARTH_RADIUS_MILES = 3959;
-const CELLS_PER_REACH = 12;
+const CELLS_PER_REACH = 8;
 /** The outer part of the reach, where the heat fades out. */
 const FADE_SHARE = 0.4;
 /** Points this near each other, as a share of the reach, speak for the same place. */
 const CROWD_SHARE = 0.25;
-const RADIANS = Math.PI / 180;
+/** How far from a point its own weather wins, as a share of the reach. Less looks like tiles. */
+const SOFT_SHARE = 0.15;
 
 /**
  * A grid over the trip's area, with everything about it that stays the same from hour to hour.
@@ -21,8 +29,6 @@ export type HeatGrid = {
   strengths: Float32Array;
   influences: Influence[];
 };
-
-type LonLat = [lon: number, lat: number];
 
 /** The cells that one point reaches, and its share in the value of each. */
 type Influence = { cells: Uint32Array; shares: Float32Array };
@@ -55,7 +61,10 @@ export function buildHeatGrid(points: Heatmap["points"], reachMiles: number): He
   return { ...frame, strengths, influences };
 }
 
-/** The risk in every cell, given the risk at each point. It is 0 where no point reaches. */
+/**
+ * The risk in every cell, given the risk at each point. It is 0 where no point reaches.
+ * Risks between two levels are welcome.
+ */
 export function interpolateRisks(grid: HeatGrid, pointRisks: number[]): Float32Array {
   const risks = new Float32Array(grid.columns * grid.rows);
   grid.influences.forEach(({ cells, shares }, point) => {
@@ -114,16 +123,15 @@ function forEachCellNear(
     const lat = latitudeAt(top - (row + 0.5) * cellSize);
     for (let column = firstColumn; column <= lastColumn; column++) {
       const lon = west + ((column + 0.5) * cellSize) / RADIANS;
-      const miles = milesBetween(point, { lat, lon });
+      const miles = milesBetween([point.lon, point.lat], [lon, lat]);
       if (miles < reachMiles) visit(row * columns + column, miles);
     }
   }
 }
 
-/** Grows without limit near the point, so its own weather wins there, and ends at the reach. */
+/** Far larger near the point, so its own weather wins there, and ends at the reach. */
 function weightAt(miles: number, reachMiles: number): number {
-  const distance = Math.max(miles, 0.01);
-  return ((reachMiles - distance) / distance) ** 2;
+  return ((reachMiles - miles) / (miles + reachMiles * SOFT_SHARE)) ** 2;
 }
 
 /**
@@ -133,7 +141,7 @@ function weightAt(miles: number, reachMiles: number): number {
 function crowdingAt(point: Position, points: Position[], reachMiles: number): number {
   let crowding = 0;
   for (const other of points) {
-    crowding += Math.max(0, 1 - milesBetween(point, other) / (reachMiles * CROWD_SHARE));
+    crowding += Math.max(0, 1 - milesBetween([point.lon, point.lat], [other.lon, other.lat]) / (reachMiles * CROWD_SHARE));
   }
   return crowding;
 }
@@ -142,17 +150,3 @@ function strengthAt(miles: number, reachMiles: number): number {
   const inward = Math.min(1, (1 - miles / reachMiles) / FADE_SHARE);
   return inward * inward * (3 - 2 * inward);
 }
-
-/** Treats the ground as flat, which is accurate enough within a point's reach. */
-function milesBetween(from: Position, to: Position): number {
-  const { lat, lon } = degreesAround(from.lat, 1);
-  return Math.hypot((to.lat - from.lat) / lat, (to.lon - from.lon) / lon);
-}
-
-function degreesAround(lat: number, miles: number): Position {
-  const degrees = miles / EARTH_RADIUS_MILES / RADIANS;
-  return { lat: degrees, lon: degrees / Math.cos(lat * RADIANS) };
-}
-
-const mercatorY = (lat: number) => Math.asinh(Math.tan(lat * RADIANS));
-const latitudeAt = (y: number) => Math.atan(Math.sinh(y)) / RADIANS;

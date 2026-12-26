@@ -51,3 +51,18 @@ export function makeTrip(routes: Route[], changes: Partial<Trip> = {}): Trip {
   };
   return { can_travel: true, routes, heatmap, ...changes };
 }
+
+/** Straight east along 40 degrees north, with a checkpoint every 25 miles and every half hour. */
+export function makeStraightRoute(risks: Risk[], departure = "2026-12-28T14:20:00Z"): Route {
+  const eta = (index: number) => new Date(Date.parse(departure) + index * 1_800_000).toISOString();
+  const checkpoints = risks.map((risk, index) =>
+    makeCheckpoint({ lat: 40, lon: -100 + index / 2, mile: index * 25, eta: eta(index), risk }),
+  );
+  return makeRoute({
+    distance_miles: (risks.length - 1) * 25,
+    arrival: eta(risks.length - 1),
+    worst_risk: Math.max(...risks) as Risk,
+    points: checkpoints.map(({ lat, lon }) => [lat, lon]),
+    checkpoints,
+  });
+}

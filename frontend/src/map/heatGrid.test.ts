@@ -43,8 +43,8 @@ test("between two points, the risk rises steadily from one to the other", () => 
   const risks = [-99.9, -99.8, -99.7, -99.6].map((lon) => heatAt([calm, severe], 40, lon).risk);
 
   expect(risks).toEqual([...risks].sort((a, b) => a - b));
-  expect(risks[0]).toBeLessThan(0.5);
-  expect(risks[3]).toBeGreaterThan(2.5);
+  expect(risks[0]).toBeLessThan(0.75);
+  expect(risks[3]).toBeGreaterThan(2.25);
 });
 
 test("many points with the same weather look like one", () => {
