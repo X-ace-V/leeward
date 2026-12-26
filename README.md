@@ -9,7 +9,7 @@ Helps a truck driver pick the safest route, based on weather, load weight and tr
 
 ## Run
 
-    cd backend && uv run manage.py runserver
+    cd backend && uv run manage.py runserver 8010
     cd frontend && npm install && npm run dev
 
 Open the address that the second command prints.
