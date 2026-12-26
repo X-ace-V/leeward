@@ -1,11 +1,13 @@
-import { lazy, Suspense, useLayoutEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 
 import { planTrip, type Trip, type TripRequest } from "./api";
 import { MapBoundary } from "./map/MapBoundary";
+import { createTripClock } from "./playClock";
 import { RoadCard } from "./RoadCard";
 import { Scene } from "./scene/Scene";
 import { SearchStatus } from "./SearchStatus";
+import { TemporaryTimeControl } from "./TemporaryTimeControl";
 import { TripAnswer } from "./TripAnswer";
 import { TripForm } from "./TripForm";
 import { TripRoutes } from "./TripRoutes";
@@ -46,6 +48,9 @@ export function App() {
   const isSearching = search.status === "searching";
   const isFormOpen = !isSearching && !(search.status === "answered" && !search.isEditing);
   const trip = search.status === "answered" ? search.trip : null;
+  const clock = useMemo(() => trip && createTripClock(trip), [trip]);
+
+  useEffect(() => () => clock?.halt(), [clock]);
 
   // Part of the change itself, so that the page glides to its new place instead of jumping there.
   useLayoutEffect(() => {
@@ -111,6 +116,9 @@ export function App() {
             </p>
           )}
           {trip && <TripAnswer trip={trip} />}
+          {trip && clock && (
+            <TemporaryTimeControl clock={clock} departure={trip.routes[0]!.checkpoints[0]!.eta} />
+          )}
         </div>
         {!isLanding && (
           <div className="trip-map">
@@ -120,6 +128,7 @@ export function App() {
                   <TripMap
                     request={"request" in search ? search.request : null}
                     trip={trip}
+                    clock={clock}
                     selectedIndex={selectedIndex}
                     onSelectRoute={setSelectedIndex}
                   />

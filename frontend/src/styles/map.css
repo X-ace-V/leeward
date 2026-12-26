@@ -23,6 +23,38 @@
   color: var(--text-quiet);
 }
 
+/* Everything that moves with the time. It lies over the map and below its buttons and popups. */
+.map-overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.arrival-ring {
+  pointer-events: none;
+}
+
+.arrival-ring div {
+  width: 3.5rem;
+  height: 3.5rem;
+  border: 1.5px solid var(--text);
+  border-radius: 50%;
+  animation: open-ring 1100ms cubic-bezier(0.2, 0.7, 0.3, 1) both;
+}
+
+@keyframes open-ring {
+  from {
+    opacity: 0.7;
+    transform: scale(0.28);
+  }
+
+  to {
+    opacity: 0;
+  }
+}
+
 .map-truck {
   display: block;
   width: 3.25rem;

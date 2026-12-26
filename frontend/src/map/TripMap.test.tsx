@@ -1,9 +1,10 @@
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import type { Feature } from "geojson";
 import { beforeEach, expect, test, vi } from "vitest";
 
 import type { Risk, TripRequest } from "../api";
 import { makeCheckpoint, makeHeatPoint, makeRoute, makeTrip } from "../testTrips";
+import { createTripClock, type PlayClock } from "../playClock";
 import { MapBoundary } from "./MapBoundary";
 import TripMap from "./TripMap";
 
@@ -38,9 +39,12 @@ const { fakeMap, createMap } = vi.hoisted(() => {
     getZoom: () => 4,
     project: ([lon, lat]: [number, number]) => ({ x: (lon + 110) * 20, y: (50 - lat) * 20 }),
     setLayoutProperty: vi.fn(),
-    setPaintProperty: vi.fn(),
     fitBounds: vi.fn(),
     remove: vi.fn(),
+    once: vi.fn(),
+    isMoving: () => false,
+    setPaintProperty: vi.fn(),
+    keyboard: { disableRotation: () => {} },
     queryRenderedFeatures: vi.fn(),
   };
   return { fakeMap, createMap: vi.fn() };
@@ -87,10 +91,15 @@ const ON_ROAD = { point: { x: 50, y: 103 }, lngLat: { lng: -104.98, lat: 39.74 }
 const OFF_ROAD = { point: { x: 5, y: 5 }, lngLat: { lng: -120, lat: 48 } };
 const onSelectRoute = vi.fn();
 
-const tripMap = (selectedIndex = 0, shownTrip: typeof trip | null = trip) => (
+const tripMap = (
+  selectedIndex = 0,
+  shownTrip: typeof trip | null = trip,
+  clock: PlayClock | null = shownTrip && createTripClock(shownTrip),
+) => (
   <TripMap
     request={request}
     trip={shownTrip}
+    clock={clock}
     selectedIndex={selectedIndex}
     onSelectRoute={onSelectRoute}
   />
@@ -101,16 +110,16 @@ const latestData = (source: string) => fakeMap.sources.get(source)!.setData.mock
 const namesOn = (source: string) =>
   latestData(source).features.map(({ properties }: Feature) => properties!.name);
 
+const risksOn = (source: string) =>
+  latestData(source).features.map(({ properties }: Feature) => properties!.risk);
+
 const heatUpdates = () => fakeMap.sources.get("heat")!.updateImage;
 const latestHeat = (): ImageData => heatUpdates().mock.lastCall![0].image;
-const slider = () => screen.getByRole("slider", { name: "Time on your trip" });
 const opacity = ({ data }: ImageData) => Math.max(...data.filter((_, index) => index % 4 === 3));
 
-/** Makes the next clicks land on one feature of each given layer. */
-function putUnderPointer(indexByLayer: Record<string, number>) {
-  fakeMap.queryRenderedFeatures.mockImplementation((_box, { layers: [layer] }) =>
-    layer in indexByLayer ? [{ properties: { index: indexByLayer[layer] } }] : [],
-  );
+/** Makes the next clicks land on the line of a route, or on none. */
+function putUnderPointer(...indexes: number[]) {
+  fakeMap.queryRenderedFeatures.mockReturnValue(indexes.map((index) => ({ properties: { index } })));
 }
 
 beforeEach(() => {
@@ -141,8 +150,6 @@ test("before a trip, it is a plain map", () => {
 
   expect(latestData("routes").features).toEqual([]);
   expect(fakeMap.fitBounds).not.toHaveBeenCalled();
-  expect(screen.queryByRole("list", { name: "Weather risk" })).not.toBeInTheDocument();
-  expect(screen.queryByRole("slider")).not.toBeInTheDocument();
   expect(fakeMap.setLayoutProperty).toHaveBeenLastCalledWith("heat", "visibility", "none");
 });
 
@@ -151,8 +158,9 @@ test("draws and fits the trip, and names its cities", () => {
   emit("style.load");
 
   expect(latestData("routes").features).toHaveLength(2);
-  expect(latestData("road").features.map(({ properties }: Feature) => properties!.risk)).toEqual([2, 0]);
+  expect(risksOn("road")).toEqual([2, 0]);
   expect(namesOn("trip-cities")).toEqual(["Denver", "Omaha"]);
+  expect(risksOn("route-risks")).toEqual([2]);
   expect(fakeMap.fitBounds).toHaveBeenCalledOnce();
 });
 
@@ -166,36 +174,55 @@ test("the haze lies under the lines, and the lines under the place names", () =>
   expect(fakeMap.setLayoutProperty).toHaveBeenLastCalledWith("heat", "visibility", "visible");
 });
 
-test("moving the slider changes the haze and nothing else", async () => {
+test("the clock moves the haze and nothing else", () => {
   const risks = Array.from({ length: 49 }, (_, hour): Risk => (hour === 12 ? 4 : 0));
   const heatmap = { ...trip.heatmap, points: [makeHeatPoint(39.74, -104.98, risks)] };
-  render(tripMap(0, { ...trip, heatmap }));
+  const stormyTrip = { ...trip, heatmap };
+  const clock = createTripClock(stormyTrip);
+  render(tripMap(0, stormyTrip, clock));
   emit("style.load");
   expect(opacity(latestHeat())).toBe(0);
   const roadsDrawn = fakeMap.sources.get("road")!.setData.mock.calls.length;
-  fireEvent.change(slider(), { target: { value: "12" } });
+  clock.setHour(12);
 
-  await waitFor(() => expect(opacity(latestHeat())).toBeGreaterThan(100));
+  expect(opacity(latestHeat())).toBeGreaterThan(100);
   expect(fakeMap.sources.get("road")!.setData).toHaveBeenCalledTimes(roadsDrawn);
   expect(fakeMap.fitBounds).toHaveBeenCalledOnce();
 });
 
-test("another selection keeps the map, its position and the time", () => {
-  const { rerender } = render(tripMap());
+test("another selection keeps the map and its position, and does not start the time anew", () => {
+  const clock = createTripClock(trip);
+  const { rerender } = render(tripMap(0, trip, clock));
   emit("style.load");
-  fireEvent.change(slider(), { target: { value: "12" } });
-  rerender(tripMap(1));
+  clock.setHour(5);
+  const hazesDrawn = heatUpdates().mock.calls.length;
+  rerender(tripMap(1, trip, clock));
 
-  expect(latestData("road").features.map(({ properties }: Feature) => properties!.risk)).toEqual([0]);
-  expect(slider()).toHaveValue("12");
+  expect(risksOn("road")).toEqual([0]);
+  expect(heatUpdates()).toHaveBeenCalledTimes(hazesDrawn);
   expect(createMap).toHaveBeenCalledOnce();
   expect(fakeMap.fitBounds).toHaveBeenCalledOnce();
+  expect(fakeMap.once).toHaveBeenCalledOnce();
+});
+
+test("a trip that is gone leaves nothing behind that listens", () => {
+  const clock = createTripClock(trip);
+  const { rerender } = render(tripMap(0, trip, clock));
+  emit("style.load");
+  const hazesDrawn = heatUpdates().mock.calls.length;
+  rerender(tripMap(0, null));
+  clock.setHour(5);
+
+  expect(heatUpdates()).toHaveBeenCalledTimes(hazesDrawn);
+  for (const type of ["move", "moveend", "render", "idle"]) {
+    expect(fakeMap.listeners.get(type)?.size ?? 0).toBe(0);
+  }
 });
 
 test("clicking a line selects its route", () => {
   render(tripMap());
   emit("style.load");
-  putUnderPointer({ routes: 1 });
+  putUnderPointer(1);
   emit("click");
 
   expect(onSelectRoute).toHaveBeenCalledExactlyOnceWith(1);
@@ -204,7 +231,7 @@ test("clicking a line selects its route", () => {
 test("pointing at the road shows its checkpoint, not the route under it", () => {
   const { rerender } = render(tripMap());
   emit("style.load");
-  putUnderPointer({ routes: 1 });
+  putUnderPointer(1);
   emit("click", ON_ROAD);
 
   expect(screen.getByText("Mile 0, Mon, Dec 28, 7:00 AM MST")).toBeInTheDocument();
@@ -218,7 +245,7 @@ test("pointing at the road shows its checkpoint, not the route under it", () => 
 test("leaving the road closes the details", () => {
   render(tripMap());
   emit("style.load");
-  putUnderPointer({});
+  putUnderPointer();
   emit("mousemove", ON_ROAD);
   expect(screen.getByText(/^Mile/)).toBeInTheDocument();
   emit("mousemove", OFF_ROAD);
@@ -276,15 +303,4 @@ test("a failed tile leaves the map in place", () => {
   emit("error", { error: new Error("Tile not found") });
 
   expect(screen.queryByText(/The map could not be shown/)).not.toBeInTheDocument();
-});
-
-test("a new trip starts at the first hour again", () => {
-  const { rerender } = render(tripMap());
-  emit("style.load");
-  fireEvent.change(slider(), { target: { value: "12" } });
-  // The page clears the old trip while it plans the next one.
-  rerender(tripMap(0, null));
-  rerender(tripMap());
-
-  expect(slider()).toHaveValue("0");
 });

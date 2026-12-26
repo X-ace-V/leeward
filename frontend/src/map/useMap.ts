@@ -22,9 +22,12 @@ export function useMap() {
       container: container.current!,
       bounds: CONTINENTAL_US,
       attributionControl: { compact: false },
+      // The trucks and the weather are drawn for a map that lies flat, with north at the top.
       dragRotate: false,
+      maxPitch: 0,
     });
     newMap.touchZoomRotate.disableRotation();
+    newMap.keyboard.disableRotation();
     newMap.addControl(new NavigationControl({ showCompass: false }));
     // Only the style itself can fail before it has loaded. Later errors, such as a missing tile,
     // leave a map that still works.
