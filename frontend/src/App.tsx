@@ -46,7 +46,7 @@ export function App() {
         {trip && <TripAnswer trip={trip} />}
       </div>
       <div className="trip-map">
-        <MapBoundary>
+        <MapBoundary trip={trip}>
           <Suspense>
             <TripMap trip={trip} selectedIndex={selectedIndex} onSelectRoute={setSelectedIndex} />
           </Suspense>

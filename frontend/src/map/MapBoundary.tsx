@@ -1,11 +1,23 @@
 import { Component, type ReactNode } from "react";
 
+import type { Trip } from "../api";
+
+type MapBoundaryProps = { trip: Trip | null; children: ReactNode };
+type MapBoundaryState = { hasFailed: boolean };
+
 /** Keeps the answer on screen when the map cannot load or the browser cannot draw it. */
-export class MapBoundary extends Component<{ children: ReactNode }, { hasFailed: boolean }> {
+export class MapBoundary extends Component<MapBoundaryProps, MapBoundaryState> {
   state = { hasFailed: false };
 
   static getDerivedStateFromError() {
     return { hasFailed: true };
+  }
+
+  /** Tries the map again for the next trip. A map that works is left alone. */
+  componentDidUpdate(previousProps: MapBoundaryProps, previousState: MapBoundaryState) {
+    if (previousState.hasFailed && previousProps.trip !== this.props.trip) {
+      this.setState({ hasFailed: false });
+    }
   }
 
   render() {

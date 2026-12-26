@@ -212,21 +212,48 @@ test("a browser that cannot draw the map gets an explanation", () => {
   createMap.mockImplementation(function () {
     throw new Error("No WebGL");
   });
-  render(<MapBoundary>{tripMap()}</MapBoundary>);
+  render(<MapBoundary trip={trip}>{tripMap()}</MapBoundary>);
 
   expect(screen.getByText(/The map could not be shown/)).toBeInTheDocument();
 });
 
 test("a map style that fails to load gets the same explanation", () => {
   vi.spyOn(console, "error").mockImplementation(() => {});
-  render(<MapBoundary>{tripMap()}</MapBoundary>);
+  render(<MapBoundary trip={trip}>{tripMap()}</MapBoundary>);
   emit("error", { error: new Error("Failed to fetch") });
 
   expect(screen.getByText(/The map could not be shown/)).toBeInTheDocument();
 });
 
+test("a new trip tries a failed map again", () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  const boundary = (shownTrip: typeof trip | null) => (
+    <MapBoundary trip={shownTrip}>{tripMap(0, shownTrip)}</MapBoundary>
+  );
+  const { rerender } = render(boundary(trip));
+  emit("error", { error: new Error("Failed to fetch") });
+  rerender(boundary(null));
+  emit("style.load");
+  rerender(boundary(trip));
+
+  expect(screen.queryByText(/The map could not be shown/)).not.toBeInTheDocument();
+  expect(createMap).toHaveBeenCalledTimes(2);
+});
+
+test("a map that keeps failing is tried once for each new trip", () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  createMap.mockImplementation(function () {
+    throw new Error("No WebGL");
+  });
+  const { rerender } = render(<MapBoundary trip={null}>{tripMap(0, null)}</MapBoundary>);
+  rerender(<MapBoundary trip={trip}>{tripMap()}</MapBoundary>);
+
+  expect(screen.getByText(/The map could not be shown/)).toBeInTheDocument();
+  expect(createMap).toHaveBeenCalledTimes(2);
+});
+
 test("a failed tile leaves the map in place", () => {
-  render(<MapBoundary>{tripMap()}</MapBoundary>);
+  render(<MapBoundary trip={trip}>{tripMap()}</MapBoundary>);
   emit("style.load");
   emit("error", { error: new Error("Tile not found") });
 
