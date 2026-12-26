@@ -10,7 +10,7 @@ const AUTOPLAY_DELAY_MS = 700;
 /** Without motion, playing moves on by a whole hour at a time. */
 const STILL_SECONDS_PER_HOUR = 0.7;
 /** The forecast covers this many hours, so the time can go on after a short drive. */
-const FORECAST_HOURS = 48;
+export const FORECAST_HOURS = 48;
 const HOUR_MS = 3_600_000;
 /** How much the weather moves while the time is dragged by hand. */
 const DRAGGED_WEATHER_SHARE = 0.5;
