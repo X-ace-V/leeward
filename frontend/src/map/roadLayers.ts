@@ -7,10 +7,10 @@ export const ROAD = "road";
 export const ROUTE_RISKS = "route-risks";
 
 const PAPER = "#ffffff";
-const OTHER_ROUTE = "#aaa69e";
+export const OTHER_ROUTE = "#aaa69e";
 /** The white edge, on both sides together. */
 const EDGE_PX = 5;
-const OTHER_ROUTE_PX = 2.5;
+export const OTHER_ROUTE_PX = 2.5;
 const OTHER_RISK_PX = 3;
 
 const byRisk = <T>(valueOf: (level: (typeof RISK_LEVELS)[0]) => T) =>

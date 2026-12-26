@@ -214,8 +214,8 @@
 
   .map-legend p .road-sample,
   .glow-sample {
-    width: 1rem;
-    margin-right: 0.3125rem;
+    width: 0.75rem;
+    margin-right: 0.25rem;
   }
 
   /* The lower edge belongs to the buttons: play on the left, zoom on the right. */

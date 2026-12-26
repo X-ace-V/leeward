@@ -43,6 +43,7 @@ const { fakeMap, createMap } = vi.hoisted(() => {
     once: vi.fn(),
     isMoving: () => false,
     setFeatureState: vi.fn(),
+    setPaintProperty: vi.fn(),
     removeFeatureState: vi.fn(),
     keyboard: { disableRotation: () => {} },
     queryRenderedFeatures: vi.fn(),
@@ -114,6 +115,7 @@ const risksOn = (source: string) =>
   latestData(source).features.map(({ properties }: Feature) => properties!.risk);
 
 const glowUpdates = () => fakeMap.setFeatureState.mock.calls;
+const isGlowVisible = () => fakeMap.setPaintProperty.mock.lastCall![2] === 1;
 const latestGlow = () => glowUpdates().at(-1)![1].risk;
 
 /** Makes the next clicks land on the line of a route, or on none. */
@@ -182,6 +184,15 @@ test("the clock lights the glow and redraws nothing else", () => {
   expect(fakeMap.fitBounds).toHaveBeenCalledOnce();
 });
 
+test("the glow shows only on the way, and not before the start or after the end", () => {
+  const clock = createTripClock(stormyTrip);
+  render(tripMap(0, stormyTrip, clock));
+  emit("style.load");
+  expect(isGlowVisible()).toBe(false);
+  act(() => clock.setHour(12));
+  expect(isGlowVisible()).toBe(true);
+});
+
 test("after the last hour of the forecast nothing glows", () => {
   const long = makeRoute();
   long.checkpoints[1]!.eta = "2026-12-31T14:00:00Z";
@@ -192,8 +203,9 @@ test("after the last hour of the forecast nothing glows", () => {
   emit("style.load");
   act(() => clock.setHour(48));
   expect(latestGlow()).toBe(3);
+  expect(isGlowVisible()).toBe(true);
   act(() => clock.setHour(48.5));
-  expect(latestGlow()).toBe(0);
+  expect(isGlowVisible()).toBe(false);
 });
 
 test("another selection keeps the map and its position, and does not start the time anew", () => {

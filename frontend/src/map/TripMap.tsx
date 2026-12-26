@@ -15,7 +15,7 @@ import { useMap } from "./useMap";
 import { usePointedCheckpoint } from "./usePointedCheckpoint";
 
 // Room for the truck, its weather, the names of the cities and the legend.
-const FIT_PADDING = { top: 90, right: 84, bottom: 196, left: 70 };
+const FIT_PADDING = { top: 90, right: 84, bottom: 216, left: 70 };
 const SMALL_FIT_PADDING = { top: 42, right: 50, bottom: 62, left: 50 };
 /** Two places in one town should still show the town. */
 const CLOSEST_FIT = 13;
@@ -86,7 +86,7 @@ export default function TripMap({
   return (
     <>
       <div ref={container} className={map ? "map-canvas is-ready" : "map-canvas"} />
-      {trip && clock && <MapLegend trip={trip} clock={clock} />}
+      {trip && <MapLegend trip={trip} />}
       {map && checkpoint && <CheckpointPopup map={map} checkpoint={checkpoint} />}
     </>
   );

@@ -170,7 +170,8 @@ place and hour (`truckWeather.ts`): it leans in the wind, and snow stays on its 
 ## The map (`frontend/src/map`)
 
 The **roads** show the risk when each truck gets there and never change with the time. The **glow** around them
-shows the risk at the time of the clock. The legend names the colors and says which time each of the two shows.
+shows the risk at the time of the clock. It shows only while the trip plays or the driver has picked a time: before
+the start and once all have arrived, the roads speak alone. The legend names the colors and says which time each of the two shows.
 Beside the chosen road, a word such as "Snow" says what makes it risky when the truck gets there.
 
 | File | Job |

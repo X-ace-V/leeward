@@ -1,6 +1,5 @@
 import type { ExpressionSpecification, GeoJSONSource, MapLibreMap } from "maplibre-gl";
 
-import type { Risk } from "../api";
 import { RISK_LEVELS, RISKS } from "../risk";
 import { type GlowPiece, glowLines } from "./glow";
 import { collect } from "./tripGeoJson";
@@ -53,21 +52,24 @@ export function setGlow(map: MapLibreMap, pieces: GlowPiece[]) {
   map.getSource<GeoJSONSource>(GLOW)!.setData(glowLines(pieces));
 }
 
-/** Gives each piece the colour of its risk at an hour of the forecast. There is no glow without an hour. */
+/** Fades the glow in or out. */
+export function setGlowVisible(map: MapLibreMap, isVisible: boolean) {
+  for (const { widthPx } of RINGS) map.setPaintProperty(`${GLOW}-${widthPx}`, "line-opacity", isVisible ? 1 : 0);
+}
+
+/** Gives each piece the colour of its risk at an hour of the forecast. */
 export function lightGlow(
   map: MapLibreMap,
   pieces: GlowPiece[],
-  hour: number | undefined,
+  hour: number,
   hourBefore: number | undefined,
 ) {
   pieces.forEach(({ risks }, id) => {
-    const risk = riskAt(risks, hour);
+    const risk = risks[hour]!;
     // Every change costs time, and most of the weather stays as it is.
-    if (risk !== riskAt(risks, hourBefore)) map.setFeatureState({ source: GLOW, id }, { risk });
+    if (risk !== (hourBefore === undefined ? 0 : risks[hourBefore])) map.setFeatureState({ source: GLOW, id }, { risk });
   });
 }
-
-const riskAt = (risks: Risk[], hour: number | undefined) => (hour === undefined ? 0 : risks[hour]!);
 
 /** A mix of the land and the colour of the risk. Low shows nothing. */
 const colourByRisk = (share: number) =>

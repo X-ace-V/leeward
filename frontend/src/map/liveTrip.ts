@@ -1,13 +1,13 @@
 import type { MapLibreMap } from "maplibre-gl";
 
 import type { Trip } from "../api";
-import { FORECAST_HOURS, type PlayClock } from "../playClock";
+import { FORECAST_HOURS, type PlayClock, type PlayState } from "../playClock";
 import { createTruckPainter } from "../truck/truckPainter";
 import { truckStateAt } from "../truck/truckWeather";
 import { createArrivalRings } from "./arrivalRings";
 import { type Drive, forecastHour, headsWest, truckPosition } from "./drive";
 import type { GlowPiece } from "./glow";
-import { lightGlow } from "./glowLayer";
+import { lightGlow, setGlowVisible } from "./glowLayer";
 import { createOverlay } from "./overlay";
 
 /** Puts the wheels just above the widest road. */
@@ -31,12 +31,16 @@ export function createLiveTrip(
 
   let shown = clock.getState();
   let litHour: number | undefined;
+  let isGlowVisible = false;
   let hasMoved = false;
 
   function updateGlow() {
-    const { hour } = shown;
-    const hourToLight = hour > FORECAST_HOURS ? undefined : forecastHour(departure, trip.heatmap.start, hour);
-    if (hourToLight === litHour) return;
+    if (isGlowVisible !== hasGlow(shown)) {
+      isGlowVisible = !isGlowVisible;
+      setGlowVisible(map, isGlowVisible);
+    }
+    const hourToLight = forecastHour(departure, trip.heatmap.start, shown.hour);
+    if (!isGlowVisible || hourToLight === litHour) return;
     lightGlow(map, glow, hourToLight, litHour);
     litHour = hourToLight;
   }
@@ -81,6 +85,7 @@ export function createLiveTrip(
   map.on("move", handleMove);
   map.on("render", handleRender);
   const unsubscribe = clock.subscribe(handleTime);
+  setGlowVisible(map, false);
   updateGlow();
   paint();
 
@@ -94,3 +99,10 @@ export function createLiveTrip(
     },
   };
 }
+
+/**
+ * Before and after the drive, only the roads show their risk. The glow is for a moment on the way that
+ * the driver looks at, and the forecast has to reach that far.
+ */
+const hasGlow = ({ status, hour }: PlayState) =>
+  (status === "playing" || status === "paused") && hour <= FORECAST_HOURS;

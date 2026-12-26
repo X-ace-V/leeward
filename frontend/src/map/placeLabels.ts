@@ -12,7 +12,7 @@ const EDGE_PX = 8;
 const ATTRIBUTION_PX = 24;
 /** What lies on the corners of the map: the zoom buttons, and the legend or the play button. */
 const ZOOM_BUTTONS_PX = { width: 100, height: 70 };
-const LEGEND_PX = { width: 400, height: 180 };
+const LEGEND_PX = { width: 400, height: 200 };
 const SMALL_BUTTONS_HEIGHT_PX = 58;
 const RING_REACH_PX = 10;
 
