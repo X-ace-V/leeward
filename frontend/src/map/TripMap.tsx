@@ -1,94 +1,79 @@
-import type { MapLibreMap, MapMouseEvent } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef } from "react";
 
-import type { Checkpoint, Trip } from "../api";
+import type { Trip, TripRequest } from "../api";
 import { CheckpointPopup } from "./CheckpointPopup";
 import { planDrive } from "./drive";
+import { createLabelPlacer } from "./placeLabels";
 import { TimeCard } from "./TimeCard";
 import { tripBounds } from "./tripGeoJson";
-import { CHECKPOINTS, ROUTES, showSelectedRoute, showTrip } from "./tripLayers";
+import { showDrive, showLabels, showTrip } from "./tripLayers";
 import { useMap } from "./useMap";
+import { usePointedCheckpoint } from "./usePointedCheckpoint";
 
-const TAP_REACH_PX = 8;
-// Keeps the trip clear of the zoom buttons.
-const FIT_PADDING = { top: 56, right: 56, left: 40 };
-// The attribution below the key, and some air above it.
-const FIT_SPACE_AROUND_KEY = 72;
+// Room for the truck, the names of the cities and the tags.
+const FIT_PADDING = { top: 64, right: 64, left: 48 };
+/** For the attribution. */
+const SPACE_BELOW_CARD = 40;
+const FIT_SPACE_ABOVE_CARD = 36;
+/** Two places in one town should still show the town. */
+const CLOSEST_FIT = 13;
 
 type TripMapProps = {
+  /** The question that the trip answers. */
+  request: TripRequest | null;
   trip: Trip | null;
   selectedIndex: number;
   onSelectRoute: (index: number) => void;
 };
 
-export default function TripMap({ trip, selectedIndex, onSelectRoute }: TripMapProps) {
+export default function TripMap({
+  request,
+  trip,
+  selectedIndex,
+  onSelectRoute,
+}: TripMapProps) {
   const { container, map } = useMap();
-  const key = useRef<HTMLDivElement>(null);
-  const [chosenCheckpoint, setChosenCheckpoint] = useState<Checkpoint | null>(null);
-  const closePopup = useCallback(() => setChosenCheckpoint(null), []);
-  const selectedRoute = trip?.routes[selectedIndex];
+  const card = useRef<HTMLDivElement>(null);
+  const route = trip?.routes[selectedIndex];
+  const drive = useMemo(() => route && planDrive(route), [route]);
+  const checkpoint = usePointedCheckpoint(map, drive, onSelectRoute);
 
   useEffect(() => {
     if (!map) return;
     showTrip(map, trip);
     if (!trip) return;
-    const bottom = key.current!.offsetHeight + FIT_SPACE_AROUND_KEY;
-    map.fitBounds(tripBounds(trip.routes), { padding: { ...FIT_PADDING, bottom }, duration: 600 });
+    const bottom = card.current!.offsetHeight + SPACE_BELOW_CARD + FIT_SPACE_ABOVE_CARD;
+    const padding = { ...FIT_PADDING, bottom };
+    map.fitBounds(tripBounds(trip.routes), { padding, maxZoom: CLOSEST_FIT, duration: 0 });
   }, [map, trip]);
 
   useEffect(() => {
-    if (map) showSelectedRoute(map, selectedRoute, selectedIndex);
-  }, [map, selectedRoute, selectedIndex]);
+    if (map) showDrive(map, drive);
+  }, [map, drive]);
 
+  const placeLabels = useMemo(
+    () => map && trip && request && createLabelPlacer(map, trip, request),
+    [map, trip, request],
+  );
   useEffect(() => {
     if (!map) return;
-
-    function handleClick({ point }: MapMouseEvent) {
-      const checkpointIndex = nearbyIndex(map!, point, CHECKPOINTS);
-      const routeIndex = nearbyIndex(map!, point, ROUTES);
-      setChosenCheckpoint(selectedRoute?.checkpoints[checkpointIndex ?? -1] ?? null);
-      if (checkpointIndex === undefined && routeIndex !== undefined) onSelectRoute(routeIndex);
-    }
-
-    function handleMouseMove({ point }: MapMouseEvent) {
-      const isOverTrip =
-        nearbyIndex(map!, point, CHECKPOINTS) !== undefined ||
-        nearbyIndex(map!, point, ROUTES) !== undefined;
-      map!.getCanvas().style.cursor = isOverTrip ? "pointer" : "";
-    }
-
-    map.on("click", handleClick);
-    map.on("mousemove", handleMouseMove);
-    return () => {
-      map.off("click", handleClick);
-      map.off("mousemove", handleMouseMove);
+    const update = () => {
+      const labels = placeLabels?.(selectedIndex, card.current!.offsetHeight + SPACE_BELOW_CARD);
+      showLabels(map, trip?.routes ?? [], labels ?? { cities: [], tags: [] });
     };
-  }, [map, selectedRoute, onSelectRoute]);
+    update();
+    map.on("zoomend", update);
+    return () => {
+      map.off("zoomend", update);
+    };
+  }, [map, trip, placeLabels, selectedIndex]);
 
   return (
     <>
-      <div ref={container} className="map-canvas" />
-      {trip && selectedRoute && (
-        <TimeCard ref={key} map={map} trip={trip} drive={planDrive(selectedRoute)} />
-      )}
-      {/* A checkpoint of another route stays chosen in state, but its dot is gone. */}
-      {map && chosenCheckpoint && selectedRoute?.checkpoints.includes(chosenCheckpoint) && (
-        <CheckpointPopup map={map} checkpoint={chosenCheckpoint} onClose={closePopup} />
-      )}
+      <div ref={container} className={map ? "map-canvas is-ready" : "map-canvas"} />
+      {trip && drive && <TimeCard ref={card} map={map} trip={trip} drive={drive} />}
+      {map && checkpoint && <CheckpointPopup map={map} checkpoint={checkpoint} />}
     </>
   );
-}
-
-/** The index of the feature drawn on top within reach of a fingertip. */
-function nearbyIndex(
-  map: MapLibreMap,
-  { x, y }: MapMouseEvent["point"],
-  layer: string,
-): number | undefined {
-  const box: [[number, number], [number, number]] = [
-    [x - TAP_REACH_PX, y - TAP_REACH_PX],
-    [x + TAP_REACH_PX, y + TAP_REACH_PX],
-  ];
-  return map.queryRenderedFeatures(box, { layers: [layer] })[0]?.properties.index;
 }

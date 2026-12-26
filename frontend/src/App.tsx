@@ -118,6 +118,7 @@ export function App() {
               {isMapStarted && (
                 <Suspense>
                   <TripMap
+                    request={"request" in search ? search.request : null}
                     trip={trip}
                     selectedIndex={selectedIndex}
                     onSelectRoute={setSelectedIndex}

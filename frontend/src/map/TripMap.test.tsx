@@ -76,7 +76,7 @@ const trip = makeTrip([
 const onSelectRoute = vi.fn();
 
 const tripMap = (selectedIndex = 0, shownTrip: typeof trip | null = trip) => (
-  <TripMap trip={shownTrip} selectedIndex={selectedIndex} onSelectRoute={onSelectRoute} />
+  <TripMap request={null} trip={shownTrip} selectedIndex={selectedIndex} onSelectRoute={onSelectRoute} />
 );
 const emit = (type: string, event: object = { point: { x: 5, y: 5 } }) =>
   act(() => fakeMap.listeners.get(type)?.forEach((listen) => listen(event)));

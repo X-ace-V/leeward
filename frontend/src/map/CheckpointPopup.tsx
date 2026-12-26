@@ -9,24 +9,27 @@ import { describeWeather, formatTime, formatWholeNumber } from "../wording";
 type CheckpointPopupProps = {
   map: MapLibreMap;
   checkpoint: Checkpoint;
-  onClose: () => void;
 };
 
-export function CheckpointPopup({ map, checkpoint, onClose }: CheckpointPopupProps) {
+/** Follows the pointer along the road. The table of checkpoints says the same in text. */
+export function CheckpointPopup({ map, checkpoint }: CheckpointPopupProps) {
   const [content] = useState(() => document.createElement("div"));
 
   useEffect(() => {
-    // The map's own click handler decides what a click closes.
-    const popup = new Popup({ closeOnClick: false, offset: 10 })
+    // The pointer decides when it opens and closes.
+    const popup = new Popup({
+      closeOnClick: false,
+      closeButton: false,
+      maxWidth: "18rem",
+      offset: 10,
+    })
       .setLngLat([checkpoint.lon, checkpoint.lat])
       .setDOMContent(content)
       .addTo(map);
-    popup.on("close", onClose);
     return () => {
-      popup.off("close", onClose);
       popup.remove();
     };
-  }, [map, checkpoint, content, onClose]);
+  }, [map, checkpoint, content]);
 
   return createPortal(
     <>

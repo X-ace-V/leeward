@@ -1,9 +1,9 @@
 import type { Feature, FeatureCollection, LineString, Point } from "geojson";
-import type { LngLatBoundsLike } from "maplibre-gl";
 
-import type { Checkpoint, Risk, Route } from "../api";
+import type { Risk, Route } from "../api";
 import { routeName } from "../wording";
 import type { Side } from "./boxes";
+import { placeDots } from "./checkpointDots";
 import type { Drive } from "./drive";
 import type { LonLat } from "./geometry";
 import type { CityLabel, TagLabel } from "./placeLabels";
@@ -13,40 +13,11 @@ import { roadBetween } from "./road";
 
 export function routeLines(routes: Route[]): FeatureCollection<LineString, { index: number }> {
   return collect(
-    routes.map(({ points }, index) => ({
-      type: "Feature",
-      properties: { index },
-      geometry: { type: "LineString", coordinates: points.map(([lat, lon]) => [lon, lat]) },
-    })),
-  );
-}
-
-export function checkpointDots(
-  checkpoints: Checkpoint[],
-): FeatureCollection<Point, { index: number; risk: Risk }> {
-  return collect(
-    checkpoints.map(({ lat, lon, risk }, index) => ({
-      type: "Feature",
-      properties: { index, risk },
-      geometry: { type: "Point", coordinates: [lon, lat] },
-    })),
-  );
-}
-
-export function tripEnds(route: Route): FeatureCollection<Point, { label: string }> {
-  const ends = [
-    { label: "Start", point: route.points[0] },
-    { label: "End", point: route.points.at(-1) },
-  ];
-  return collect(
-    ends.flatMap(({ label, point }) =>
-      point
-        ? {
-            type: "Feature",
-            properties: { label },
-            geometry: { type: "Point", coordinates: [point[1], point[0]] },
-          }
-        : [],
+    routes.map(({ points }, index) =>
+      line(
+        points.map(([lat, lon]) => [lon, lat]),
+        { index },
+      ),
     ),
   );
 }
@@ -70,12 +41,16 @@ export function roadStretches({ road, stretches }: Drive): FeatureCollection<Lin
   );
 }
 
+export function checkpointDots({ checkpoints }: Drive): FeatureCollection<Point, { minZoom: number }> {
+  return collect(placeDots(checkpoints).map(({ position, minZoom }) => dot(position, { minZoom })));
+}
+
 export function cityNames(cities: CityLabel[]): FeatureCollection<Point, Omit<CityLabel, "position">> {
   return collect(cities.map(({ position, ...properties }) => dot(position, properties)));
 }
 
-/** The smallest box around every route, as [[west, south], [east, north]]. */
-export function tripBounds(routes: Route[]): LngLatBoundsLike {
+/** The smallest box around every route. */
+export function tripBounds(routes: Route[]): [southWest: LonLat, northEast: LonLat] {
   let [west, south, east, north] = [Infinity, Infinity, -Infinity, -Infinity];
   for (const [lat, lon] of routes.flatMap(({ points }) => points)) {
     west = Math.min(west, lon);
