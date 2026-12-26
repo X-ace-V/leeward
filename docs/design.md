@@ -35,7 +35,9 @@ Only `tomtom.py` and `weather.py` use the network. Tests replace their HTTP call
 - **No safe route:** if every route has No Travel miles, the app says not to go.
 - **Truck weight** sent to TomTom is the load plus 35,000 lb for an empty tractor and trailer.
 - **Departure** must be from now to 12 days ahead, so the trip and heatmap fit the 16-day forecast.
-- **Heatmap** hours 0 to 48 count from departure. It reuses the checkpoint forecasts, so it costs no extra calls.
+- **Heatmap** hours 0 to 48 count from the first full hour at or after departure (`heatmap.start`).
+  It reuses the checkpoint forecasts, so it costs no extra calls. Its points are rounded to 2 decimals
+  (about half a mile), so routes that share a road share points.
 
 ## API
 
