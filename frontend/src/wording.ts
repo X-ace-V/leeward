@@ -1,17 +1,10 @@
 import type { Badge, Cause, Checkpoint, Route } from "./api";
-import { RISK_LEVELS, RISKS } from "./risk";
+import { RISK_LEVELS } from "./risk";
 
 const timeFormat = new Intl.DateTimeFormat("en-US", {
   weekday: "short",
   month: "short",
   day: "numeric",
-  hour: "numeric",
-  minute: "2-digit",
-  timeZoneName: "short",
-});
-
-const sliderTimeFormat = new Intl.DateTimeFormat("en-US", {
-  weekday: "short",
   hour: "numeric",
   minute: "2-digit",
   timeZoneName: "short",
@@ -56,11 +49,6 @@ function zoneName(time: Date): string {
   return timeFormat.formatToParts(time).find(({ type }) => type === "timeZoneName")!.value;
 }
 
-/** Short, as the slider covers two days, and in the viewer's own time zone. */
-export function formatSliderTime(departure: string, hour: number): string {
-  return sliderTimeFormat.format(new Date(Date.parse(departure) + hour * 3_600_000)).replace(",", "");
-}
-
 /** The weekday and the time some hours after the departure, for example "Sun 5:15 PM". */
 export function formatClockTime(departure: string, hour = 0): string {
   return formatWeekdayTime(new Date(Date.parse(departure) + hour * 3_600_000));
@@ -90,15 +78,6 @@ export function formatWholeNumber(value: number): string {
 export function formatMiles(miles: number): string {
   const wholeMiles = formatWholeNumber(miles);
   return `${wholeMiles} ${wholeMiles === "1" ? "mile" : "miles"}`;
-}
-
-/** For example "12 miles High, 528 miles Low", worst first and without the empty levels. */
-export function describeMilesByRisk({ miles_by_risk }: Route): string {
-  return [...RISKS]
-    .reverse()
-    .filter((risk) => miles_by_risk[risk] > 0)
-    .map((risk) => `${formatMiles(atLeastOne(miles_by_risk[risk]))} ${RISK_LEVELS[risk].name}`)
-    .join(", ");
 }
 
 /** The miles at the worst level, for example "High risk for 160 of 550 miles". */
@@ -141,21 +120,6 @@ export function describeWeather({ wind_mph, rain_in_hr, snow_in_hr }: Checkpoint
   const rain = rain_in_hr > 0 ? `rain ${rain_in_hr} in/hr` : "no rain";
   const snow = snow_in_hr > 0 ? `snow ${snow_in_hr} in/hr` : "no snow";
   return `Wind ${wind_mph} mph, ${rain}, ${snow}`;
-}
-
-/** Names only the weather there is, for example "wind 38 mph, snow 0.3 in/hr". */
-export function describeWeatherBriefly({ wind_mph, rain_in_hr, snow_in_hr }: Checkpoint): string {
-  const rain = rain_in_hr > 0 && `rain ${rain_in_hr} in/hr`;
-  const snow = snow_in_hr > 0 && `snow ${snow_in_hr} in/hr`;
-  return [`wind ${wind_mph} mph`, rain, snow].filter(Boolean).join(", ");
-}
-
-/** The first place on the route where the weather is at its worst. */
-export function describeWorstWeather({ worst_risk, checkpoints }: Route): string {
-  const worst = checkpoints.find(({ risk }) => risk === worst_risk);
-  if (worst_risk === 0 || !worst) return "Low risk all the way.";
-  const place = `${RISK_LEVELS[worst_risk].name} risk, first near mile ${formatWholeNumber(worst.mile)}`;
-  return `${place} on ${formatTime(worst.eta)}. ${describeWeather(worst)}.`;
 }
 
 /** A short stretch of bad weather must not round away to nothing. */

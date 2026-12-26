@@ -7,16 +7,12 @@ import {
   describeBadges,
   describeConditions,
   describeFinish,
-  describeMilesByRisk,
   describeRouteRisk,
   describeTimeZone,
   describeWeather,
-  describeWeatherBriefly,
-  describeWorstWeather,
   formatClockTime,
   formatDuration,
   formatMiles,
-  formatSliderTime,
   formatTime,
 } from "./wording";
 
@@ -48,11 +44,6 @@ test("miles are whole, and one is singular", () => {
   expect(formatMiles(1.2)).toBe("1 mile");
 });
 
-test("miles by risk go worst first, skip empty levels and keep short stretches", () => {
-  const route = makeRoute({ miles_by_risk: [500, 0, 39.6, 0.3, 0] });
-  expect(describeMilesByRisk(route)).toBe("1 mile Severe, 40 miles High, 500 miles Low");
-});
-
 test("weather names wind, rain and snow", () => {
   expect(describeWeather(makeCheckpoint({ wind_mph: 34.6, snow_in_hr: 0.5 }))).toBe(
     "Wind 34.6 mph, no rain, snow 0.5 in/hr",
@@ -60,18 +51,6 @@ test("weather names wind, rain and snow", () => {
   expect(describeWeather(makeCheckpoint({ rain_in_hr: 0.12 }))).toBe(
     "Wind 12 mph, rain 0.12 in/hr, no snow",
   );
-});
-
-test("the worst weather is the first place at the highest level", () => {
-  const checkpoints = [
-    makeCheckpoint({ mile: 0, risk: 1 }),
-    makeCheckpoint({ mile: 210.4, risk: 2, wind_mph: 38, eta: "2026-12-28T18:15:00Z" }),
-    makeCheckpoint({ mile: 235, risk: 2 }),
-  ];
-  expect(describeWorstWeather(makeRoute({ worst_risk: 2, checkpoints }))).toBe(
-    "High risk, first near mile 210 on Mon, Dec 28, 11:15 AM MST. Wind 38 mph, no rain, no snow.",
-  );
-  expect(describeWorstWeather(makeRoute())).toBe("Low risk all the way.");
 });
 
 test.each([
@@ -97,21 +76,6 @@ test.each([
   [{ wind_mph: 17.9 }, "Calm"],
 ] satisfies [Partial<Checkpoint>, string][])("conditions %j are '%s'", (weather, text) => {
   expect(describeConditions(makeCheckpoint(weather))).toBe(text);
-});
-
-test("the slider's time is short and local", () => {
-  expect(formatSliderTime("2026-12-28T14:00:00Z", 0.25)).toBe("Mon 7:15 AM MST");
-  expect(formatSliderTime("2026-12-28T14:00:00Z", 48)).toBe("Wed 7:00 AM MST");
-});
-
-test("an hour on the slider is a real hour when the clocks change", () => {
-  expect(formatSliderTime("2027-03-14T08:00:00Z", 1)).toBe("Sun 3:00 AM MDT");
-});
-
-test("a brief description leaves out the weather that there is not", () => {
-  expect(describeWeatherBriefly(makeCheckpoint({ snow_in_hr: 0.3 }))).toBe(
-    "wind 12 mph, snow 0.3 in/hr",
-  );
 });
 
 test("the time of the clock is short and local", () => {
