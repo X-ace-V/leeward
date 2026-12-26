@@ -23,6 +23,7 @@ MAX_AVOIDED_MILES = 45  # TomTom allows areas about 99 miles wide
 MAX_EXTRA_ROUTE_TIME = 2  # times the first route's; mountain passes can need well over 1.5
 
 UNREACHABLE_CODES = ("NO_ROUTE_FOUND", "MAP_MATCHING_FAILURE")
+NO_ROUTE = "No truck route connects these two places. Please check both addresses."
 
 
 def search_places(query):
@@ -47,6 +48,8 @@ def fetch_routes(origin, destination, departure, load_lb):
         "extendedRouteRepresentation": ["distance", "travelTime"],
     }
     routes = _fetch(path, params, _routes)
+    if not routes:
+        raise TripError(NO_ROUTE, 422)
     while len(routes) < ROUTE_OPTIONS:
         another = _find_another_route(path, params, routes)
         if another is None:
@@ -120,7 +123,7 @@ def _failure(response):
     if response.status_code in (401, 403):
         return TripError("The map service refused our key. It may be wrong or over its free limit.", 503)
     if any(code in response.text for code in UNREACHABLE_CODES):
-        return TripError("No truck route connects these two places. Please check both addresses.", 422)
+        return TripError(NO_ROUTE, 422)
     return TripError("The map service had a problem. Please try again in a minute.")
 
 

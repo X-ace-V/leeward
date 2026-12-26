@@ -208,6 +208,13 @@ class FailureTests(TomTomTestCase):
                 self.get.return_value = reply(body)
                 self.assert_fails(502, "could not read")
 
+    def test_an_answer_without_routes(self):
+        self.get.return_value = reply({"routes": []})
+        with self.assertRaises(TripError) as caught:
+            fetch_routes(DENVER, OMAHA, DEPARTURE, 0)
+        self.assertEqual(caught.exception.status, 422)
+        self.assertIn("No truck route", str(caught.exception))
+
     @override_settings(TOMTOM_API_KEY="")
     def test_missing_key_makes_no_request(self):
         self.assert_fails(503, "TOMTOM_API_KEY")
