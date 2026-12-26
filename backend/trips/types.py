@@ -4,6 +4,8 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import NamedTuple
 
+from trips.risk import Hazard
+
 
 class TripError(Exception):
     """A failure whose message is written for the driver."""
@@ -62,6 +64,7 @@ type Forecast = dict[datetime, Weather]  # keyed by full UTC hour
 @dataclass(frozen=True)
 class RouteScore:
     miles_by_risk: tuple[float, ...]  # indexed by Risk
+    miles_by_hazard: dict[Hazard, float]
     average_risk: float
     worst_risk: int
     duration_seconds: float

@@ -3,7 +3,7 @@
 from datetime import UTC, timedelta
 
 from trips.checkpoints import place_checkpoints, simplify
-from trips.risk import Risk, checkpoint_risk
+from trips.risk import Risk, checkpoint_hazard
 from trips.scoring import rank, summarise
 from trips.tomtom import fetch_routes
 from trips.weather import HOUR, fetch_forecasts
@@ -27,16 +27,16 @@ def plan_trip(origin, destination, departure, load_lb, spacing_miles):
     forecasts = fetch_forecasts(points, first_hour, last_hour)
 
     weather = [[_weather_on_arrival(c, forecasts) for c in on_route] for on_route in checkpoints]
-    risks = [[_risk(w, load_lb) for w in on_route] for on_route in weather]
+    hazards = [[_hazard(w, load_lb) for w in on_route] for on_route in weather]
     scores = [
-        summarise(route_risks, on_route, route.duration_seconds)
-        for route_risks, on_route, route in zip(risks, checkpoints, routes, strict=True)
+        summarise(route_hazards, on_route, route.duration_seconds)
+        for route_hazards, on_route, route in zip(hazards, checkpoints, routes, strict=True)
     ]
     best_first = rank(scores)
     return {
         "can_travel": scores[best_first[0]].worst_risk != Risk.NO_TRAVEL,
         "routes": [
-            _describe_route(routes[i], departure, scores[i], zip(checkpoints[i], weather[i], risks[i]))
+            _describe_route(routes[i], departure, scores[i], zip(checkpoints[i], weather[i], hazards[i]))
             for i in best_first
         ],
         "heatmap": _heatmap(points, forecasts, first_hour, load_lb),
@@ -57,8 +57,8 @@ def _weather_on_arrival(checkpoint, forecasts):
     return forecasts[checkpoint.point][_next_full_hour(checkpoint.eta)]
 
 
-def _risk(weather, load_lb):
-    return checkpoint_risk(weather.wind_mph, weather.rain_in_hr, weather.snow_in_hr, load_lb)
+def _hazard(weather, load_lb):
+    return checkpoint_hazard(weather.wind_mph, weather.rain_in_hr, weather.snow_in_hr, load_lb)
 
 
 def _describe_route(route, departure, score, stops):
@@ -75,14 +75,15 @@ def _describe_route(route, departure, score, stops):
     }
 
 
-def _describe_checkpoint(checkpoint, weather, risk):
+def _describe_checkpoint(checkpoint, weather, hazard):
     lat, lon = _rounded(checkpoint.point, MAP_DECIMALS)
     return {
         "lat": lat,
         "lon": lon,
         "mile": round(checkpoint.mile, 2),
         "eta": _utc_text(checkpoint.eta),
-        "risk": risk,
+        "risk": hazard.risk,
+        "cause": hazard.cause,
         "wind_mph": round(weather.wind_mph, 1),
         "rain_in_hr": round(weather.rain_in_hr, 3),
         "snow_in_hr": round(weather.snow_in_hr, 3),
@@ -96,9 +97,17 @@ def _heatmap(points, forecasts, first_hour, load_lb):
     return {
         "start": _utc_text(first_hour),
         "points": [
-            {"lat": lat, "lon": lon, "risks": [_risk(forecast[hour], load_lb) for hour in hours]}
+            {"lat": lat, "lon": lon, **_describe_hours([_hazard(forecast[h], load_lb) for h in hours])}
             for (lat, lon), forecast in forecast_by_place.items()
         ],
+    }
+
+
+def _describe_hours(hazards):
+    """The causes are one letter per hour, because a long trip has over a thousand places."""
+    return {
+        "risks": [hazard.risk for hazard in hazards],
+        "causes": "".join(hazard.cause[0] if hazard.cause else "-" for hazard in hazards),
     }
 
 

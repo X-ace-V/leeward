@@ -1,6 +1,7 @@
 """Weather risk at one checkpoint. Units: mph, inches per hour, pounds."""
 
-from enum import IntEnum
+from enum import IntEnum, StrEnum
+from typing import NamedTuple
 
 
 class Risk(IntEnum):
@@ -9,6 +10,17 @@ class Risk(IntEnum):
     HIGH = 2
     SEVERE = 3
     NO_TRAVEL = 4
+
+
+class Cause(StrEnum):
+    WIND = "wind"
+    RAIN = "rain"
+    SNOW = "snow"
+
+
+class Hazard(NamedTuple):
+    risk: Risk
+    cause: Cause | None  # None when the risk is Low
 
 
 # Where Moderate, High and Severe begin. A value on a boundary takes the higher level.
@@ -48,6 +60,13 @@ def snow_risk(inches_per_hour):
     return Risk.NO_TRAVEL if inches_per_hour > SEVERE_SNOW_MAX else level
 
 
-def checkpoint_risk(wind_mph, rain_in_hr, snow_in_hr, load_lb):
-    """The worst single condition decides the checkpoint."""
-    return max(wind_risk(wind_mph, load_lb), rain_risk(rain_in_hr), snow_risk(snow_in_hr))
+def checkpoint_hazard(wind_mph, rain_in_hr, snow_in_hr, load_lb):
+    """The worst single condition decides the checkpoint. In a tie, the first one here is the cause."""
+    risk_by_cause = {
+        Cause.SNOW: snow_risk(snow_in_hr),
+        Cause.RAIN: rain_risk(rain_in_hr),
+        Cause.WIND: wind_risk(wind_mph, load_lb),
+    }
+    cause = max(risk_by_cause, key=risk_by_cause.get)
+    risk = risk_by_cause[cause]
+    return Hazard(risk, cause if risk > Risk.LOW else None)

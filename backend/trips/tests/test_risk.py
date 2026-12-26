@@ -1,6 +1,6 @@
 from django.test import SimpleTestCase
 
-from trips.risk import Risk, checkpoint_risk, rain_risk, snow_risk, wind_risk
+from trips.risk import Cause, Risk, checkpoint_hazard, rain_risk, snow_risk, wind_risk
 
 LOW, MODERATE, HIGH, SEVERE, NO_TRAVEL = Risk
 
@@ -40,14 +40,23 @@ class RiskTests(SimpleTestCase):
         ])
 
     def test_worst_condition_decides_the_checkpoint(self):
-        self.check(checkpoint_risk, [
-            (10, 0, 0, 20_000, LOW),
-            (30, 0.6, 0, 20_000, SEVERE),
-            (10, 0, 1.5, 20_000, HIGH),
-            (50, 0, 0, 35_000, NO_TRAVEL),
+        self.check(checkpoint_hazard, [
+            (30, 0.6, 0, 20_000, (SEVERE, Cause.RAIN)),
+            (10, 0, 1.5, 20_000, (HIGH, Cause.SNOW)),
+            (46, 0.6, 0, 35_000, (NO_TRAVEL, Cause.WIND)),  # Severe rain, but the load tips the wind
+        ])
+
+    def test_low_risk_has_no_cause(self):
+        self.check(checkpoint_hazard, [(24, 0.09, 0.4, 20_000, (LOW, None))])
+
+    def test_ties_go_to_snow_then_rain_then_wind(self):
+        self.check(checkpoint_hazard, [
+            (30, 0.1, 0.5, 20_000, (MODERATE, Cause.SNOW)),
+            (30, 0.1, 0, 20_000, (MODERATE, Cause.RAIN)),
+            (30, 0, 0, 20_000, (MODERATE, Cause.WIND)),
         ])
 
     def test_bad_weather_values_are_rejected(self):
         for bad in (-1, float("nan")):
             with self.subTest(bad=bad), self.assertRaises(ValueError):
-                checkpoint_risk(bad, 0, 0, 20_000)
+                checkpoint_hazard(bad, 0, 0, 20_000)

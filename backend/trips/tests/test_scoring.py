@@ -2,11 +2,12 @@ from datetime import UTC, datetime
 
 from django.test import SimpleTestCase
 
-from trips.risk import Risk
+from trips.risk import Cause, Hazard, Risk
 from trips.scoring import rank, summarise
 from trips.types import Checkpoint, Point, RouteScore
 
 LOW, MODERATE, HIGH, SEVERE, NO_TRAVEL = Risk
+CALM = Hazard(LOW, None)
 
 
 def checkpoint(miles_covered):
@@ -14,22 +15,27 @@ def checkpoint(miles_covered):
 
 
 def score(high=0, severe=0, no_travel=0, average=1.0, seconds=3600):
-    return RouteScore((0, 0, high, severe, no_travel), average, LOW, seconds)
+    return RouteScore((0, 0, high, severe, no_travel), {}, average, LOW, seconds)
 
 
 class SummariseTests(SimpleTestCase):
     def test_miles_average_and_worst(self):
         result = summarise(
-            [LOW, HIGH, LOW, SEVERE], [checkpoint(m) for m in (10, 20, 10, 10)], 5400
+            [CALM, Hazard(HIGH, Cause.SNOW), CALM, Hazard(SEVERE, Cause.WIND)],
+            [checkpoint(m) for m in (10, 20, 10, 10)],
+            5400,
         )
         self.assertEqual(result.miles_by_risk, (20, 0, 20, 10, 0))
+        self.assertEqual(
+            result.miles_by_hazard, {CALM: 20, (HIGH, Cause.SNOW): 20, (SEVERE, Cause.WIND): 10}
+        )
         self.assertAlmostEqual(result.average_risk, 1.4)  # (20 * 2 + 10 * 3) / 50
         self.assertEqual(result.worst_risk, SEVERE)
         self.assertEqual(result.duration_seconds, 5400)
 
-    def test_every_checkpoint_needs_a_risk(self):
+    def test_every_checkpoint_needs_a_hazard(self):
         with self.assertRaises(ValueError):
-            summarise([LOW], [checkpoint(5), checkpoint(5)], 600)
+            summarise([CALM], [checkpoint(5), checkpoint(5)], 600)
 
 
 class RankTests(SimpleTestCase):

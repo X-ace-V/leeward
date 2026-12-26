@@ -53,7 +53,7 @@ class PlanTripTests(SimpleTestCase):
         self.fetch_routes.return_value = [NORTH]
         self.weather_at = lambda point, hour: Weather(26.04, 0.1 + 0.2, 0.0)
         trip = json.loads(json.dumps(self.plan()))
-        weather = {"risk": 2, "wind_mph": 26.0, "rain_in_hr": 0.3, "snow_in_hr": 0.0}
+        weather = {"risk": 2, "cause": "rain", "wind_mph": 26.0, "rain_in_hr": 0.3, "snow_in_hr": 0.0}
         self.assertEqual(trip, {
             "can_travel": True,
             "routes": [{
@@ -73,7 +73,7 @@ class PlanTripTests(SimpleTestCase):
             "heatmap": {"start": "2026-12-28T15:00:00Z", "points": trip["heatmap"]["points"]},
         })
         self.assertCountEqual(trip["heatmap"]["points"], [
-            {"lat": lat, "lon": lon, "risks": [2] * 49}
+            {"lat": lat, "lon": lon, "risks": [2] * 49, "causes": "r" * 49}
             for lat, lon in [(40.0, -100.0), (40.5, -99.5), (41.0, -99.0)]
         ])
 
@@ -116,6 +116,7 @@ class PlanTripTests(SimpleTestCase):
         heatmap = self.plan()["heatmap"]
         self.assertEqual(heatmap["start"], "2026-12-28T15:00:00Z")
         self.assertEqual(heatmap["points"][0]["risks"], [1] + [0] * 47 + [1])
+        self.assertEqual(heatmap["points"][0]["causes"], "w" + "-" * 47 + "w")
 
     def test_heatmap_lists_a_shared_place_once(self):
         # Alternatives over the same road put their checkpoints a few yards apart.
