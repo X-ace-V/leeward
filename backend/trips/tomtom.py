@@ -36,7 +36,7 @@ def search_places(query):
     return _fetch(
         f"/search/2/search/{quote(query, safe='')}.json",
         {"limit": MAX_SUGGESTIONS, "typeahead": "true", "countrySet": "US,CA,MX"},
-        lambda body: [_place(result) for result in body["results"]],
+        lambda body: [_place(result) for result in body["results"] if "freeformAddress" in result["address"]],
     )
 
 

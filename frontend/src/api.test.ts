@@ -38,14 +38,27 @@ test("posts the trip as JSON", async () => {
   expect(JSON.parse(init!.body as string)).toEqual(request);
 });
 
+test("gives up on a trip that never gets an answer", async () => {
+  const giveUp = new AbortController();
+  vi.spyOn(AbortSignal, "timeout").mockReturnValue(giveUp.signal);
+  vi.spyOn(globalThis, "fetch").mockImplementation(
+    (_, init) => new Promise((_, reject) => init!.signal!.addEventListener("abort", () => reject(init!.signal!.reason))),
+  );
+  const answer = planTrip({} as TripRequest);
+  giveUp.abort();
+  await expect(answer).rejects.toThrow(FALLBACK_ERROR);
+});
+
 test("passes on the server's own error sentence", async () => {
   mockFetch(Response.json({ error: "No truck route exists." }, { status: 422 }));
   await expect(searchPlaces("x", signal)).rejects.toThrow("No truck route exists.");
 });
 
 test("falls back when an error has no sentence", async () => {
-  mockFetch(Response.json({}, { status: 500 }));
-  await expect(searchPlaces("x", signal)).rejects.toThrow(FALLBACK_ERROR);
+  for (const body of [{}, null, { error: { code: "504" } }]) {
+    mockFetch(Response.json(body, { status: 500 }));
+    await expect(searchPlaces("x", signal)).rejects.toThrow(FALLBACK_ERROR);
+  }
 });
 
 test("falls back when the reply is not JSON", async () => {

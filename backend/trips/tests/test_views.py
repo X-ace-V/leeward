@@ -91,8 +91,8 @@ class TripsTests(ViewTestCase):
         )
 
     def test_body_must_be_a_json_object(self):
-        for body in ("", "{", "[]", "null", b"\xff"):
-            with self.subTest(body=body):
+        for body in ("", "{", "[]", "null", b"\xff", "[" * 200_000):
+            with self.subTest(body=body[:20]):
                 self.assert_error(
                     self.post(body),
                     400, "We could not read your trip. Please reload the page and try again.",

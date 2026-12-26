@@ -58,7 +58,7 @@ def _bad_input(message):
 def _read_trip(body):
     try:
         trip = json.loads(body)
-    except ValueError:
+    except (ValueError, RecursionError):  # brackets nested too deep
         trip = None
     if not isinstance(trip, dict):
         raise _bad_input("We could not read your trip. Please reload the page and try again.")

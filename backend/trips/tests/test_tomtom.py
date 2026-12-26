@@ -82,7 +82,8 @@ class SearchPlacesTests(TomTomTestCase):
         })
 
     def test_names_businesses_before_their_address(self):
-        self.get.return_value = reply({"results": [CITY, TRUCK_STOP]})
+        without_address = {"address": {}, "position": {"lat": 39.7, "lon": -104.9}}
+        self.get.return_value = reply({"results": [CITY, without_address, TRUCK_STOP]})
         self.assertEqual(search_places("a"), [
             Place("Denver, CO", Point(39.7, -104.9)),
             Place("Love's Travel Stop, 6930 E Interstate 40, Amarillo, TX 79118", Point(35.2, -101.8)),

@@ -45,11 +45,8 @@ export type Route = {
 
 export type Heatmap = {
   start: string;
-  /**
-   * Each point has one risk per hour, from hour 0 to hour 48. Its causes are one letter per hour:
-   * w for wind, r for rain, s for snow, - for Low risk.
-   */
-  points: { lat: number; lon: number; risks: Risk[]; causes: string }[];
+  /** Each point has one risk per hour, from hour 0 to hour 48. */
+  points: { lat: number; lon: number; risks: Risk[] }[];
 };
 
 export type Trip = {
@@ -61,6 +58,8 @@ export type Trip = {
   heatmap: Heatmap;
 };
 
+/** Far longer than the slowest trip, so that only a lost connection reaches it. */
+const TRIP_TIMEOUT_MS = 90_000;
 const FALLBACK_ERROR = "Something went wrong. Check your connection and try again.";
 
 export async function searchPlaces(query: string, signal: AbortSignal): Promise<Place[]> {
@@ -74,6 +73,7 @@ export function planTrip(request: TripRequest): Promise<Trip> {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(request),
+    signal: AbortSignal.timeout(TRIP_TIMEOUT_MS),
   });
 }
 
@@ -87,7 +87,8 @@ async function requestJson<T>(url: string, init: RequestInit): Promise<T> {
     throw new Error(FALLBACK_ERROR);
   }
   if (!response.ok) {
-    throw new Error(body?.error ?? FALLBACK_ERROR);
+    // The hosting service answers in its own way when our server cannot.
+    throw new Error(typeof body?.error === "string" ? body.error : FALLBACK_ERROR);
   }
   return body;
 }

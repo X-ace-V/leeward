@@ -1,4 +1,5 @@
 import json
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta, timezone
 from unittest.mock import patch
 
@@ -74,7 +75,7 @@ class PlanTripTests(SimpleTestCase):
             "heatmap": {"start": "2026-12-28T15:00:00Z", "points": trip["heatmap"]["points"]},
         })
         self.assertCountEqual(trip["heatmap"]["points"], [
-            {"lat": lat, "lon": lon, "risks": [2] * 49, "causes": "r" * 49}
+            {"lat": lat, "lon": lon, "risks": [2] * 49}
             for lat, lon in [(40.0, -100.0), (40.5, -99.5), (41.0, -99.0)]
         ])
 
@@ -120,7 +121,6 @@ class PlanTripTests(SimpleTestCase):
         heatmap = self.plan()["heatmap"]
         self.assertEqual(heatmap["start"], "2026-12-28T15:00:00Z")
         self.assertEqual(heatmap["points"][0]["risks"], [1] + [0] * 47 + [1])
-        self.assertEqual(heatmap["points"][0]["causes"], "w" + "-" * 47 + "w")
 
     def test_heatmap_lists_a_shared_place_once(self):
         # Alternatives over the same road put their checkpoints a few yards apart.
@@ -137,6 +137,10 @@ class PlanTripTests(SimpleTestCase):
                     self.plan(spacing_miles=spacing_miles)
                     self.fetch_forecasts.assert_called_once()
                     self.assertEqual(self.fetch_forecasts.call_args.args[1:], (FIRST_HOUR, end))
+
+    def test_weather_reaches_the_last_checkpoint_when_the_service_gives_two_durations(self):
+        self.fetch_routes.return_value = [replace(straight_route(41.0, hours=51), duration_seconds=50 * 3600)]
+        self.assertTrue(self.plan()["can_travel"])
 
     def test_departure_in_another_timezone_is_converted_to_utc(self):
         local = DEPARTURE.astimezone(timezone(timedelta(hours=-5, minutes=-30)))

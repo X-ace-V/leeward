@@ -23,7 +23,7 @@ def plan_trip(origin, destination, departure, load_lb, spacing_miles):
 
     # The hours must not depend on the spacing, or a new spacing could not reuse cached weather.
     first_hour = _next_full_hour(departure)
-    last_arrival = max(_arrival(route, departure) for route in routes)
+    last_arrival = max(on_route[-1].eta for on_route in checkpoints)
     last_hour = max(first_hour + HEATMAP_HOURS * HOUR, last_arrival)
     forecasts = fetch_forecasts(points, first_hour, last_hour)
 
@@ -105,17 +105,9 @@ def _heatmap(points, forecasts, first_hour, load_lb):
     return {
         "start": _utc_text(first_hour),
         "points": [
-            {"lat": lat, "lon": lon, **_describe_hours([_hazard(forecast[h], load_lb) for h in hours])}
+            {"lat": lat, "lon": lon, "risks": [_hazard(forecast[hour], load_lb).risk for hour in hours]}
             for (lat, lon), forecast in forecast_by_place.items()
         ],
-    }
-
-
-def _describe_hours(hazards):
-    """The causes are one letter per hour, because a long trip has over a thousand places."""
-    return {
-        "risks": [hazard.risk for hazard in hazards],
-        "causes": "".join(hazard.cause[0] if hazard.cause else "-" for hazard in hazards),
     }
 
 

@@ -36,13 +36,13 @@ export function makeRoute(changes: Partial<Route> = {}): Route {
   };
 }
 
-/** Low risk for all 49 hours, unless given for each hour. Then wind is the cause. */
+/** Low risk for all 49 hours, unless given for each hour. */
 export function makeHeatPoint(
   lat: number,
   lon: number,
   risks: Risk[] = Array<Risk>(49).fill(0),
 ): Heatmap["points"][number] {
-  return { lat, lon, risks, causes: risks.map((risk) => (risk ? "w" : "-")).join("") };
+  return { lat, lon, risks };
 }
 
 export function makeTrip(routes: Route[], changes: Partial<Trip> = {}): Trip {
