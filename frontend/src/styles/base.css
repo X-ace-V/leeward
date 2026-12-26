@@ -20,8 +20,11 @@
 
 body,
 h1,
+h2,
 p,
-ul {
+ul,
+dl,
+dd {
   margin: 0;
 }
 
@@ -38,13 +41,6 @@ ul {
 
 .trip-panel {
   padding: 2rem 1.5rem;
-}
-
-.results {
-  flex: 1;
-  padding: 2rem 1.5rem;
-  color: var(--text-quiet);
-  background: var(--surface-quiet);
 }
 
 h1 {
@@ -74,7 +70,7 @@ h1 {
 @media (min-width: 800px) {
   .app {
     display: grid;
-    grid-template-columns: 380px 1fr;
+    grid-template: auto 1fr / 380px 1fr;
   }
 
   .trip-panel {

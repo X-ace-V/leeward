@@ -4,12 +4,16 @@ import { beforeEach, expect, test, vi } from "vitest";
 
 import { planTrip, searchPlaces, type Trip } from "./api";
 import { App } from "./App";
+import { makeRoute, makeTrip } from "./testTrips";
 
 vi.mock("./api");
+vi.mock("./map/TripMap", () => ({
+  default: ({ selectedIndex }: { selectedIndex: number }) => <p>Map shows route {selectedIndex}</p>,
+}));
 
 const denver = { name: "Denver, CO", lat: 39.74, lon: -104.98 };
 const omaha = { name: "Omaha, NE", lat: 41.26, lon: -95.93 };
-const trip: Trip = { can_travel: true, routes: [], heatmap: { start: "", points: [] } };
+const trip = makeTrip([makeRoute(), makeRoute()]);
 const CHOOSE_A_PLACE = "Type a place, then choose it from the list.";
 
 const submitButton = () => screen.getByRole("button", { name: "Find safest route" });
@@ -48,7 +52,7 @@ test("sends the trip, with the default departure in UTC", async () => {
     load_lb: 42000,
     spacing_miles: 25,
   });
-  expect(await screen.findByText("Routes found: 0")).toBeInTheDocument();
+  expect(await screen.findByRole("heading", { name: "Take Route 1." })).toBeInTheDocument();
 });
 
 test("sends a changed departure and spacing", async () => {
@@ -112,6 +116,18 @@ test("shows a failure, and clears it on the next try", async () => {
 
   vi.mocked(planTrip).mockResolvedValue(trip);
   await userEvent.click(submitButton());
-  expect(await screen.findByText("Routes found: 0")).toBeInTheDocument();
+  expect(await screen.findByRole("heading", { name: "Take Route 1." })).toBeInTheDocument();
   expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+});
+
+test("a chosen route shows on the map, until the next search", async () => {
+  vi.mocked(planTrip).mockResolvedValue(trip);
+  await fillInTrip();
+  await userEvent.click(submitButton());
+  await userEvent.click(await screen.findByRole("radio", { name: /Route 2/ }));
+  expect(await screen.findByText("Map shows route 1")).toBeInTheDocument();
+
+  await userEvent.click(submitButton());
+  expect(await screen.findByRole("radio", { name: /Route 1/ })).toBeChecked();
+  expect(screen.getByText("Map shows route 0")).toBeInTheDocument();
 });

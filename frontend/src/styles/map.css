@@ -1,0 +1,73 @@
+.trip-map {
+  position: relative;
+  height: 65vh;
+  background: var(--surface-quiet);
+}
+
+.map-canvas {
+  height: 100%;
+}
+
+.map-failure {
+  padding: 2rem 1.5rem;
+  color: var(--text-quiet);
+}
+
+.risk-legend {
+  position: absolute;
+  /* Above the attribution, and clear of the popups, which open upwards. */
+  bottom: 2.25rem;
+  left: 0.625rem;
+  max-width: calc(100% - 1.25rem);
+  padding: 0.5rem 0.75rem;
+  background: var(--surface);
+  border: 1px solid var(--line-quiet);
+  border-radius: 4px;
+  font-size: 0.8125rem;
+}
+
+.risk-legend ul {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 0.75rem;
+  padding: 0;
+  list-style: none;
+}
+
+.risk-legend li {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.risk-dot {
+  width: 0.75rem;
+  height: 0.75rem;
+  border: 1px solid var(--text);
+  border-radius: 50%;
+}
+
+/* The map's own stylesheet loads later, so these need the extra class to win. */
+.trip-map .maplibregl-popup-content {
+  padding: 0.75rem 2rem 0.75rem 0.875rem;
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  box-shadow: none;
+  font: 0.875rem/1.5 system-ui, sans-serif;
+}
+
+.trip-map .maplibregl-popup-close-button {
+  width: 1.75rem;
+  height: 1.75rem;
+  font-size: 1.125rem;
+}
+
+@media (min-width: 800px) {
+  .trip-map {
+    position: sticky;
+    top: 0;
+    grid-area: 1 / 2 / span 2;
+    height: 100vh;
+  }
+}
