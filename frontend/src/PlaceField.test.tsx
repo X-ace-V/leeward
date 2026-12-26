@@ -127,7 +127,7 @@ test("says so when nothing matches", async () => {
 
   await waitFor(() =>
     expect(input()).toHaveAccessibleDescription(
-      "We couldn't find that place. Check the spelling.",
+      "No place found. Check the spelling.",
     ),
   );
 });

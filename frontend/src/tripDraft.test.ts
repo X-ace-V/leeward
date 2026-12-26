@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 
-import { departureLimits, emptyDraft, readDraft, type TripDraft } from "./tripDraft";
+import { departureLimits, emptyDraft, formatLoad, readDraft, type TripDraft } from "./tripDraft";
 
 // The tests run in Denver, seven hours behind UTC in winter.
 const now = new Date("2026-12-26T15:23:40");
@@ -41,8 +41,8 @@ describe("departure", () => {
 
   test.each([
     ["", "Choose a date and time."],
-    ["2026-12-26T15:22", "That time has passed. Choose a later one."],
-    ["2027-01-07T15:24", "Choose a time in the next 12 days. Forecasts don't reach further."],
+    ["2026-12-26T15:22", "That time has passed."],
+    ["2027-01-07T15:24", "Choose a time in the next 12 days."],
   ])("%j is refused", (departure, message) => {
     expect(errorFor(departure)).toBe(message);
   });
@@ -53,15 +53,24 @@ describe("departure", () => {
 });
 
 describe("load", () => {
+  test.each([
+    ["42000", "42,000"],
+    ["4,2000", "42,000"],
+    ["", ""],
+    ["15 tons", "15 tons"],
+  ])("%j is shown as %j", (load, shown) => {
+    expect(formatLoad(load)).toBe(shown);
+  });
+
   test.each(["", "heavy", "-5", "15 tons"])("%j is refused", (load) => {
     expect(readDraft({ ...draft, load }, now).errors).toEqual({
-      load: "Enter the weight as a number, like 30,000.",
+      load: "Enter a number, like 30,000.",
     });
   });
 
   test.each(["0", "100,001"])("%j is out of range", (load) => {
     expect(readDraft({ ...draft, load }, now).errors).toEqual({
-      load: "Enter a weight from 1 to 100,000 pounds.",
+      load: "Enter 1 to 100,000 pounds.",
     });
   });
 

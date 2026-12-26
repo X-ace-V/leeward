@@ -39,7 +39,7 @@ async function runSearch(query: string, signal: AbortSignal): Promise<PlaceSearc
   try {
     const places = await searchPlaces(query, signal);
     if (places.length > 0) return { places };
-    return { places, problem: "We couldn't find that place. Check the spelling." };
+    return { places, problem: "No place found. Check the spelling." };
   } catch (error) {
     return { places: [], problem: (error as Error).message };
   }

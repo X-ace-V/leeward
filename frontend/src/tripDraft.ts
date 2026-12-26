@@ -1,4 +1,5 @@
 import type { Place, SpacingMiles, TripRequest } from "./api";
+import { formatWholeNumber } from "./wording";
 
 const MAX_DAYS_AHEAD = 12;
 const MAX_LOAD_LB = 100_000;
@@ -35,18 +36,18 @@ export function emptyDraft(now: Date): TripDraft {
 export function readDraft(draft: TripDraft, now: Date): ReadDraft {
   const { origin, destination } = draft;
   const departure = new Date(draft.departure);
-  const load = draft.load.replace(/[,\s]/g, "");
+  const load = loadDigits(draft.load);
 
   // Added in the order of the form, because the first one gets the focus.
   const errors: DraftErrors = {};
-  if (!origin) errors.origin = "Type a place, then choose it from the list.";
-  if (!destination) errors.destination = "Type a place, then choose it from the list.";
+  if (!origin) errors.origin = "Choose a place from the list.";
+  if (!destination) errors.destination = "Choose a place from the list.";
   const departureError = checkDeparture(departure, now);
   if (departureError) errors.departure = departureError;
   if (!/^\d+$/.test(load)) {
-    errors.load = "Enter the weight as a number, like 30,000.";
+    errors.load = "Enter a number, like 30,000.";
   } else if (Number(load) < 1 || Number(load) > MAX_LOAD_LB) {
-    errors.load = "Enter a weight from 1 to 100,000 pounds.";
+    errors.load = "Enter 1 to 100,000 pounds.";
   }
 
   if (!origin || !destination || Object.keys(errors).length > 0) {
@@ -64,19 +65,27 @@ export function readDraft(draft: TripDraft, now: Date): ReadDraft {
   };
 }
 
+/** Adds the thousands separators, and leaves text that is not a weight alone. */
+export function formatLoad(load: string): string {
+  const digits = loadDigits(load);
+  return /^\d+$/.test(digits) ? formatWholeNumber(Number(digits)) : load;
+}
+
 /** The earliest and latest departure, as limits for a datetime-local input. */
 export function departureLimits(now: Date): { min: string; max: string } {
   return { min: toLocalInputValue(now), max: toLocalInputValue(latestDeparture(now)) };
 }
 
+const loadDigits = (load: string) => load.replace(/[,\s]/g, "");
+
 function checkDeparture(departure: Date, now: Date): string | undefined {
   if (Number.isNaN(departure.getTime())) return "Choose a date and time.";
   // The input has no seconds, so the current minute still counts as now.
   if (departure.getTime() <= now.getTime() - MINUTE_MS) {
-    return "That time has passed. Choose a later one.";
+    return "That time has passed.";
   }
   if (departure > latestDeparture(now)) {
-    return `Choose a time in the next ${MAX_DAYS_AHEAD} days. Forecasts don't reach further.`;
+    return `Choose a time in the next ${MAX_DAYS_AHEAD} days.`;
   }
 }
 

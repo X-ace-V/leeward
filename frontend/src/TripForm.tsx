@@ -1,10 +1,12 @@
 import { useState, type SubmitEvent } from "react";
 
 import type { SpacingMiles, TripRequest } from "./api";
+import { DepartureField } from "./DepartureField";
 import { Field } from "./Field";
 import { PlaceField } from "./PlaceField";
-import { departureLimits, emptyDraft, readDraft, type TripDraft } from "./tripDraft";
-import { describeTimeZone } from "./wording";
+import { emptyDraft, formatLoad, readDraft, type TripDraft } from "./tripDraft";
+
+const SPACINGS_MILES: SpacingMiles[] = [5, 10, 25, 50];
 
 type TripFormProps = {
   isPlanning: boolean;
@@ -34,54 +36,58 @@ export function TripForm({ isPlanning, onSubmit }: TripFormProps) {
 
   return (
     <form className="trip-form" noValidate onSubmit={handleSubmit}>
-      <PlaceField
-        label="Where from?"
-        name="origin"
-        value={draft.origin}
-        error={errors.origin}
-        onChange={(origin) => update({ origin })}
-      />
-      <PlaceField
-        label="Where to?"
-        name="destination"
-        value={draft.destination}
-        error={errors.destination}
-        onChange={(destination) => update({ destination })}
-      />
-      <Field
-        label="When are you leaving?"
-        name="departure"
-        type="datetime-local"
-        {...departureLimits(new Date())}
-        value={draft.departure}
-        hint={describeTimeZone(draft.departure)}
-        error={errors.departure}
-        onChange={(event) => update({ departure: event.target.value })}
-      />
-      <Field
-        label="How heavy is your load?"
-        name="load"
-        inputMode="numeric"
-        autoComplete="off"
-        placeholder="For example, 30,000"
-        value={draft.load}
-        hint="In pounds"
-        error={errors.load}
-        onChange={(event) => update({ load: event.target.value })}
-      />
-      {/* Stays focusable while it waits, so the keyboard keeps its place. */}
-      <button type="submit" aria-disabled={isPlanning}>
-        {isPlanning ? "Checking…" : "Find safest route"}
-      </button>
+      <div className="trip-bar">
+        <PlaceField
+          label="Where from?"
+          name="origin"
+          value={draft.origin}
+          error={errors.origin}
+          onChange={(origin) => update({ origin })}
+        />
+        <PlaceField
+          label="Where to?"
+          name="destination"
+          value={draft.destination}
+          error={errors.destination}
+          onChange={(destination) => update({ destination })}
+        />
+        <DepartureField
+          value={draft.departure}
+          error={errors.departure}
+          onChange={(departure) => update({ departure })}
+        />
+        <Field
+          label="How heavy is your load?"
+          name="load"
+          inputMode="numeric"
+          autoComplete="off"
+          placeholder="Like 30,000"
+          value={draft.load}
+          hint="In pounds"
+          error={errors.load}
+          onChange={(event) => update({ load: event.target.value })}
+          onBlur={() => update({ load: formatLoad(draft.load) })}
+        >
+          <span className="unit" aria-hidden="true">
+            lb
+          </span>
+        </Field>
+        {/* Stays focusable while it waits, so the keyboard keeps its place. */}
+        <button type="submit" aria-disabled={isPlanning}>
+          {isPlanning ? "Checking…" : "Find safest route"}
+        </button>
+      </div>
       <label className="spacing">
         Check the weather every{" "}
         <select
           value={draft.spacingMiles}
           onChange={(event) => update({ spacingMiles: Number(event.target.value) as SpacingMiles })}
         >
-          <option value={10}>10 miles</option>
-          <option value={25}>25 miles</option>
-          <option value={50}>50 miles</option>
+          {SPACINGS_MILES.map((miles) => (
+            <option key={miles} value={miles}>
+              {miles} miles
+            </option>
+          ))}
         </select>
       </label>
     </form>

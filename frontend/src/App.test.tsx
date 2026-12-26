@@ -14,7 +14,7 @@ vi.mock("./map/TripMap", () => ({
 const denver = { name: "Denver, CO", lat: 39.74, lon: -104.98 };
 const omaha = { name: "Omaha, NE", lat: 41.26, lon: -95.93 };
 const trip = makeTrip([makeRoute(), makeRoute()]);
-const CHOOSE_A_PLACE = "Type a place, then choose it from the list.";
+const CHOOSE_A_PLACE = "Choose a place from the list.";
 
 const submitButton = () => screen.getByRole("button", { name: "Find safest route" });
 
@@ -51,6 +51,20 @@ test("starts with the questions and no map", () => {
   expect(screen.queryByText(/Map shows/)).not.toBeInTheDocument();
 });
 
+test("keeps the same scene in view until the answer comes", async () => {
+  const scene = document.querySelector(".scene");
+  expect(scene).toBeInTheDocument();
+  let answer!: (trip: Trip) => void;
+  vi.mocked(planTrip).mockReturnValue(new Promise((resolve) => (answer = resolve)));
+  await search();
+  expect(document.querySelector(".scene")).toBe(scene);
+
+  answer(trip);
+  await screen.findByRole("heading", { name: "Take Route 1." });
+  expect(document.querySelector(".scene")).not.toBeInTheDocument();
+  expect(screen.getByRole("heading", { name: "Leeward" })).not.toHaveClass("visually-hidden");
+});
+
 test("sends the trip, with the default departure in UTC", async () => {
   vi.mocked(planTrip).mockResolvedValue(trip);
   await search();
@@ -71,12 +85,41 @@ test("sends a changed departure and spacing", async () => {
   fireEvent.change(screen.getByLabelText("When are you leaving?"), {
     target: { value: "2026-12-28T07:00" },
   });
-  await userEvent.selectOptions(screen.getByLabelText(/Check the weather every/), "10 miles");
+  await userEvent.selectOptions(screen.getByLabelText(/Check the weather every/), "5 miles");
   await userEvent.click(submitButton());
 
   expect(planTrip).toHaveBeenCalledWith(
-    expect.objectContaining({ departure: "2026-12-28T14:00:00.000Z", spacing_miles: 10 }),
+    expect.objectContaining({ departure: "2026-12-28T14:00:00.000Z", spacing_miles: 5 }),
   );
+});
+
+test("shows the chosen departure in words until the keyboard edits it", async () => {
+  const departure = screen.getByLabelText("When are you leaving?");
+  expect(screen.getByText("Sat, Dec 26, 4:00 PM")).toBeInTheDocument();
+  fireEvent.change(departure, { target: { value: "" } });
+  expect(screen.getByText("Pick a day and time")).toBeInTheDocument();
+
+  screen.getByLabelText("Where to?").focus();
+  await userEvent.tab();
+  expect(departure).toHaveFocus();
+  expect(screen.queryByText("Pick a day and time")).not.toBeInTheDocument();
+  await userEvent.tab();
+  expect(screen.getByText("Pick a day and time")).toBeInTheDocument();
+});
+
+test("a click on the departure opens the browser's picker", async () => {
+  const departure = screen.getByLabelText<HTMLInputElement>("When are you leaving?");
+  departure.showPicker = vi.fn();
+  await userEvent.click(departure);
+  expect(departure.showPicker).toHaveBeenCalledOnce();
+});
+
+test("adds the thousands separator to the weight after typing", async () => {
+  const load = screen.getByLabelText("How heavy is your load?");
+  await userEvent.type(load, "42000");
+  expect(load).toHaveValue("42000");
+  await userEvent.tab();
+  expect(load).toHaveValue("42,000");
 });
 
 test("names the time zone of the chosen departure", () => {
@@ -100,7 +143,7 @@ test("explains each missing answer and moves to the first", async () => {
     "Choose a date and time. In your time zone",
   );
   expect(screen.getByLabelText("How heavy is your load?")).toHaveAccessibleDescription(
-    "Enter the weight as a number, like 30,000. In pounds",
+    "Enter a number, like 30,000. In pounds",
   );
   expect(planTrip).not.toHaveBeenCalled();
 });

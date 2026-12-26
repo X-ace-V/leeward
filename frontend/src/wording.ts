@@ -21,8 +21,19 @@ export function formatTime(isoTime: string): string {
 export function describeTimeZone(localTime: string): string {
   const time = new Date(localTime);
   if (Number.isNaN(time.getTime())) return "In your time zone";
-  const zone = timeFormat.formatToParts(time).find(({ type }) => type === "timeZoneName")!;
-  return `In your time zone, ${zone.value}`;
+  return `In your time zone, ${zoneName(time)}`;
+}
+
+/** Splits the value of a datetime-local input into friendly text and the zone's short name. */
+export function describeDeparture(localTime: string): { time: string; zone: string } | null {
+  const time = new Date(localTime);
+  if (Number.isNaN(time.getTime())) return null;
+  const zone = zoneName(time);
+  return { time: timeFormat.format(time).replace(` ${zone}`, ""), zone };
+}
+
+function zoneName(time: Date): string {
+  return timeFormat.formatToParts(time).find(({ type }) => type === "timeZoneName")!.value;
 }
 
 /** The slider counts from the start of the forecast, which is when the truck leaves. */

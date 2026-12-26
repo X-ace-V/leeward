@@ -1,6 +1,6 @@
 export type Place = { name: string; lat: number; lon: number };
 
-export type SpacingMiles = 10 | 25 | 50;
+export type SpacingMiles = 5 | 10 | 25 | 50;
 
 export type TripRequest = {
   origin: Place;
