@@ -3,20 +3,19 @@ export type Size = { width: number; height: number };
 export type Box = { left: number; right: number; top: number; bottom: number };
 
 /** Where a label sits, seen from the point that it belongs to. */
-export type Side = "middle" | "above" | "below" | "left" | "right";
+export type Side = "above" | "below" | "left" | "right";
 /** The space between the point and a label on each side. */
-export type Gaps = Record<Exclude<Side, "middle">, number> & {
+export type Gaps = Record<Side, number> & {
   /** How much lower than the point a label on its left or right sits. */
   drop: number;
 };
 
 export function boxBeside({ x, y }: Pixel, side: Side, { width, height }: Size, gaps: Gaps): Box {
-  let [left, top] = [x - width / 2, y - height / 2];
+  let [left, top] = [x - width / 2, y - height / 2 + gaps.drop];
   if (side === "above") top = y - gaps.above - height;
   if (side === "below") top = y + gaps.below;
   if (side === "left") left = x - gaps.left - width;
   if (side === "right") left = x + gaps.right;
-  if (side === "left" || side === "right") top += gaps.drop;
   return { left, right: left + width, top, bottom: top + height };
 }
 

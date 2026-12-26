@@ -1,20 +1,23 @@
 const SCALE = 2;
 
-/**
- * A disc for the map's symbols, with an edge of one pixel. A middle of one pixel makes it a pill
- * that the map can stretch sideways.
- */
-export function roundImage(diameter: number, fill: string, edge = fill, middle = 0) {
-  const [width, height] = [(diameter + middle) * SCALE, diameter * SCALE];
-  const data = new Uint8Array(width * height * 4);
-  for (let y = 0; y < height; y++) {
-    for (let x = 0; x < width; x++) {
-      const across = Math.max(0, Math.abs(x + 0.5 - width / 2) - (middle * SCALE) / 2);
-      const inward = height / 2 - Math.hypot(across, y + 0.5 - height / 2);
-      const colour = parseInt((inward < SCALE ? edge : fill).slice(1), 16);
-      const opacity = 255 * Math.min(Math.max(inward, 0), 1);
-      data.set([colour >> 16, (colour >> 8) & 255, colour & 255, opacity], (y * width + x) * 4);
+/** A disc with an edge, for the map's symbols. */
+export function roundImage(diameter: number, fill: string, edge: string, edgePx: number) {
+  const size = diameter * SCALE;
+  const data = new Uint8Array(size * size * 4);
+  const [inner, outer] = [channelsOf(fill), channelsOf(edge)];
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const inward = size / 2 - Math.hypot(x + 0.5 - size / 2, y + 0.5 - size / 2);
+      // Half a pixel of blending on either side keeps both borders smooth.
+      const share = clamp(inward - edgePx * SCALE + 0.5);
+      const colour = outer.map((channel, index) => channel + (inner[index]! - channel) * share);
+      data.set([...colour, 255 * clamp(inward + 0.5)], (y * size + x) * 4);
     }
   }
-  return { image: { width, height, data }, pixelRatio: SCALE };
+  return { image: { width: size, height: size, data }, pixelRatio: SCALE };
 }
+
+const channelsOf = (colour: string) =>
+  [1, 3, 5].map((start) => parseInt(colour.slice(start, start + 2), 16));
+
+const clamp = (value: number) => Math.min(Math.max(value, 0), 1);
