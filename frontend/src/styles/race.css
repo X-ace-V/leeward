@@ -87,3 +87,260 @@
   border: 2px solid var(--text);
   border-radius: 1rem;
 }
+
+.time-slider {
+  --thumb: 2.75rem;
+  --thumb-edge: 0.6875rem;
+
+  position: relative;
+  height: var(--thumb);
+  margin: 0 var(--track-inset);
+}
+
+/* The drive is a line, and the hours after it are dots. */
+.time-slider::before,
+.time-slider::after {
+  content: "";
+  position: absolute;
+  top: calc(50% - 1px);
+  left: 0;
+  width: calc(var(--drive-share) * 100%);
+  border-top: 2px solid var(--line);
+}
+
+.time-slider::after {
+  left: calc(var(--tail-start) * 100%);
+  width: calc((1 - var(--tail-start)) * 100%);
+  border-top: 2px dotted #bdb9b1;
+}
+
+.time-slider span {
+  position: absolute;
+  right: calc(-1 * var(--track-inset));
+  bottom: -0.5rem;
+  color: var(--text-quiet);
+  font-size: 0.8125rem;
+}
+
+.time-slider input {
+  position: absolute;
+  z-index: 1;
+  left: calc(var(--thumb) / -2);
+  width: calc(100% + var(--thumb));
+  height: 100%;
+  margin: 0;
+  appearance: none;
+  background: none;
+  cursor: pointer;
+  outline: none;
+  /* A finger may still scroll the page from here. */
+  touch-action: pan-y;
+}
+
+/* A small circle in a square that is easy to hold. Browsers ignore a rule that names both kinds. */
+.time-slider input::-webkit-slider-thumb {
+  appearance: none;
+  width: var(--thumb);
+  height: var(--thumb);
+  background: var(--surface) padding-box;
+  border: var(--thumb-edge) solid transparent;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 2px var(--text);
+}
+
+.time-slider input::-moz-range-thumb {
+  box-sizing: border-box;
+  width: var(--thumb);
+  height: var(--thumb);
+  background: var(--surface) padding-box;
+  border: var(--thumb-edge) solid transparent;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 2px var(--text);
+}
+
+.time-slider input:focus-visible::-webkit-slider-thumb {
+  outline: 2px solid var(--text);
+  outline-offset: -0.5rem;
+}
+
+.time-slider input:focus-visible::-moz-range-thumb {
+  outline: 2px solid var(--text);
+  outline-offset: -0.5rem;
+}
+
+.play-control {
+  display: flex;
+  gap: 0.25rem;
+  align-items: center;
+  font-size: 0.9375rem;
+}
+
+.play-control button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.play-control svg {
+  width: 1rem;
+  height: 1rem;
+  fill: var(--text);
+}
+
+.play-control .stroke {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+
+.play-control strong {
+  margin-right: 0.375rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.play-control span {
+  color: var(--text-quiet);
+  font-size: 0.875rem;
+}
+
+.checkpoints {
+  margin-top: 0.75rem;
+  font-size: 0.9375rem;
+}
+
+.checkpoints summary,
+.rest-stops {
+  color: var(--text-quiet);
+}
+
+.checkpoints summary {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  width: fit-content;
+  min-height: 2.75rem;
+  cursor: pointer;
+}
+
+.checkpoints summary:hover {
+  color: var(--text);
+}
+
+.checkpoints summary::-webkit-details-marker {
+  display: none;
+}
+
+.checkpoints summary::after {
+  content: "";
+  width: 0.4375rem;
+  height: 0.4375rem;
+  margin-top: -0.25rem;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+}
+
+.checkpoints[open] summary::after {
+  margin-top: 0.25rem;
+  transform: rotate(-135deg);
+}
+
+.checkpoints table {
+  width: 100%;
+  margin: 0.25rem 0 1rem;
+  border-collapse: collapse;
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.checkpoints caption {
+  padding-bottom: 0.25rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  text-align: left;
+}
+
+.checkpoints th,
+.checkpoints td {
+  padding: 0.5rem 0.5rem 0.5rem 0;
+  border-bottom: 1px solid var(--line-quiet);
+  text-align: left;
+  vertical-align: top;
+}
+
+.checkpoints td:not(:last-child) {
+  white-space: nowrap;
+}
+
+.checkpoints th {
+  color: var(--text-quiet);
+  font-weight: 400;
+}
+
+.rest-stops {
+  font-size: 0.875rem;
+}
+
+@media (max-width: 799px) {
+  /* Leaves more air between the lanes. Only the weather reaches up to the names. */
+  .lane canvas {
+    margin-top: -8px;
+  }
+
+  /* On the lower edge of the map, which ends where the lanes begin. */
+  .play-control {
+    position: absolute;
+    bottom: calc(100% + 10px);
+    left: 10px;
+    /* Leaves room for the zoom buttons on the other side. */
+    max-width: calc(100% - 7.25rem);
+    padding-right: 0.875rem;
+    background: var(--surface);
+    border-radius: 1.375rem;
+    box-shadow: 0 0.125rem 0.625rem rgb(29 28 26 / 0.14);
+    line-height: 1.25rem;
+  }
+
+  .play-control strong {
+    margin-right: 0.125rem;
+  }
+
+  .play-control span {
+    font-size: 0.8125rem;
+  }
+
+  .checkpoints {
+    margin-top: 1.25rem;
+  }
+}
+
+@media (min-width: 800px) {
+  .race {
+    --lane-height: 104px;
+
+    padding-top: 1.625rem;
+  }
+
+  .play-control {
+    gap: 0.75rem;
+    font-size: 1.0625rem;
+  }
+
+  .play-control button {
+    border: 1px solid var(--line-quiet);
+    box-shadow: 0 0.125rem 0.5rem rgb(29 28 26 / 0.07);
+  }
+
+  .play-control button:hover {
+    background: var(--surface-quiet);
+  }
+}
