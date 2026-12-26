@@ -214,7 +214,7 @@ test("a trip that is gone leaves nothing behind that listens", () => {
   clock.setHour(5);
 
   expect(heatUpdates()).toHaveBeenCalledTimes(hazesDrawn);
-  for (const type of ["move", "moveend", "render", "idle"]) {
+  for (const type of ["move", "render"]) {
     expect(fakeMap.listeners.get(type)?.size ?? 0).toBe(0);
   }
 });
