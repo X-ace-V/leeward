@@ -5,7 +5,7 @@ from datetime import timedelta
 from itertools import accumulate, pairwise
 from math import ceil, cos, hypot, radians
 
-from trips.types import Checkpoint, Point
+from trips.types import Checkpoint, Point, TripError
 
 SAME_PLACE_MILES = 0.01
 MAX_LINE_POINTS = 3_000
@@ -13,6 +13,8 @@ MAX_LINE_POINTS = 3_000
 
 def place_checkpoints(route, departure, spacing_miles):
     """Checkpoints at mile 0, every spacing_miles, and the destination."""
+    if route.distance_miles <= SAME_PLACE_MILES:
+        raise TripError("These two places are at the same spot. Please change one.", 400)
     point_miles = _miles_at_points(route)
     lats, lons = zip(*route.points)
     progress_miles = [progress.miles for progress in route.progress]

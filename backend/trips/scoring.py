@@ -12,13 +12,11 @@ def summarise(risks, checkpoints, duration_seconds):
     for risk, checkpoint in zip(risks, checkpoints, strict=True):
         miles_by_risk[risk] += checkpoint.miles_covered
 
-    worst_risk = max(risks)
-    total_miles = sum(miles_by_risk)
     weighted_miles = sum(risk * miles for risk, miles in enumerate(miles_by_risk))
     return RouteScore(
         miles_by_risk=tuple(miles_by_risk),
-        average_risk=weighted_miles / total_miles if total_miles else float(worst_risk),
-        worst_risk=worst_risk,
+        average_risk=weighted_miles / sum(miles_by_risk),
+        worst_risk=max(risks),
         duration_seconds=duration_seconds,
     )
 

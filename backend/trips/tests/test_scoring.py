@@ -27,11 +27,6 @@ class SummariseTests(SimpleTestCase):
         self.assertEqual(result.worst_risk, SEVERE)
         self.assertEqual(result.duration_seconds, 5400)
 
-    def test_zero_length_route_averages_to_its_worst_risk(self):
-        result = summarise([HIGH], [checkpoint(0)], 0)
-        self.assertEqual(result.miles_by_risk, (0, 0, 0, 0, 0))
-        self.assertEqual(result.average_risk, 2)
-
     def test_every_checkpoint_needs_a_risk(self):
         with self.assertRaises(ValueError):
             summarise([LOW], [checkpoint(5), checkpoint(5)], 600)

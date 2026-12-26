@@ -3,7 +3,7 @@ from datetime import UTC, datetime, timedelta
 from django.test import SimpleTestCase
 
 from trips.checkpoints import place_checkpoints, simplify
-from trips.types import Point, Progress, Route
+from trips.types import Point, Progress, Route, TripError
 
 DEPARTURE = datetime(2026, 12, 28, 14, tzinfo=UTC)
 
@@ -37,8 +37,13 @@ class PlaceCheckpointsTests(SimpleTestCase):
     def test_route_shorter_than_spacing_has_start_and_end(self):
         self.check_miles(8, 25, [0, 8])
 
-    def test_zero_length_route_has_one_checkpoint(self):
-        self.check_miles(0, 25, [0])
+    def test_route_between_two_places_at_the_same_spot_is_refused(self):
+        for miles in (0, 0.01):
+            with self.subTest(miles=miles), self.assertRaises(TripError) as caught:
+                place_checkpoints(straight_route(miles), DEPARTURE, 25)
+            self.assertEqual(caught.exception.status, 400)
+            self.assertIn("at the same spot", str(caught.exception))
+        self.check_miles(0.02, 25, [0, 0.02])
 
     def test_each_checkpoint_covers_half_the_gap_to_its_neighbours(self):
         checkpoints = place_checkpoints(straight_route(60), DEPARTURE, 25)
@@ -61,6 +66,21 @@ class PlaceCheckpointsTests(SimpleTestCase):
         )
         checkpoints = place_checkpoints(route, DEPARTURE, 50)
         self.assertAlmostEqual(checkpoints[1].point.lat, 0.5)
+
+    def test_position_allows_for_narrower_degrees_of_longitude(self):
+        # At latitude 60 a degree of longitude is half as long as one of latitude,
+        # so 2 degrees east and 1 degree north are 50 miles each.
+        route = Route(
+            points=[Point(60, 0), Point(60, 2), Point(61, 2)],
+            progress=[Progress(0, 0, 0), Progress(2, 100, 6000)],
+            distance_miles=100,
+            duration_seconds=6000,
+        )
+        checkpoints = place_checkpoints(route, DEPARTURE, 25)
+        expected = [(60, 0), (60, 1), (60, 2), (60.5, 2), (61, 2)]
+        for checkpoint, (lat, lon) in zip(checkpoints, expected, strict=True):
+            self.assertAlmostEqual(checkpoint.point.lat, lat)
+            self.assertAlmostEqual(checkpoint.point.lon, lon)
 
     def test_each_progress_span_keeps_its_own_speed_and_scale(self):
         # The first 20 miles take an hour, the next 80 take another.
