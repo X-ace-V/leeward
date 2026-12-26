@@ -1,7 +1,9 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import type { Feature } from "geojson";
 import { beforeEach, expect, test, vi } from "vitest";
 
-import { makeCheckpoint, makeRoute, makeTrip } from "../testTrips";
+import type { Risk, TripRequest } from "../api";
+import { makeCheckpoint, makeHeatPoint, makeRoute, makeTrip } from "../testTrips";
 import { MapBoundary } from "./MapBoundary";
 import TripMap from "./TripMap";
 
@@ -11,7 +13,7 @@ const { fakeMap, createMap } = vi.hoisted(() => {
   const sources = new Map<string, Record<"setData" | "updateImage", ReturnType<typeof vi.fn>>>();
   const STYLE_LAYERS = [
     { id: "water", type: "fill" },
-    { id: "roads", type: "line" },
+    { id: "state-lines", type: "line" },
     { id: "place-names", type: "symbol" },
   ];
   const fakeMap = {
@@ -28,12 +30,13 @@ const { fakeMap, createMap } = vi.hoisted(() => {
     touchZoomRotate: { disableRotation: () => {} },
     addImage: vi.fn(),
     addLayer: vi.fn(),
+    addControl: vi.fn(),
     setStyle: vi.fn(),
     setGlobalStateProperty: vi.fn(),
+    // Twenty pixels for each degree, with west on the left and south at the bottom.
     getContainer: () => ({ clientWidth: 800, clientHeight: 800 }),
+    getZoom: () => 4,
     project: ([lon, lat]: [number, number]) => ({ x: (lon + 110) * 20, y: (50 - lat) * 20 }),
-    addControl: vi.fn(),
-    setFilter: vi.fn(),
     setLayoutProperty: vi.fn(),
     fitBounds: vi.fn(),
     remove: vi.fn(),
@@ -62,27 +65,53 @@ vi.mock("maplibre-gl", () => ({
       document.body.append(this.content!);
       return this;
     };
-    on = () => {};
-    off = () => {};
     remove = () => this.content?.remove();
   },
 }));
 
-const windy = makeCheckpoint({ risk: 2, wind_mph: 38, rain_in_hr: 0.12 });
+const windy = makeCheckpoint({ mile: 0, risk: 2, wind_mph: 38, rain_in_hr: 0.12 });
+const windyRoute = makeRoute({ points: [[39.74, -104.98], [40.5, -100], [41.26, -95.93]] });
 const trip = makeTrip([
-  makeRoute({ checkpoints: [windy, makeCheckpoint({ mile: 235 })] }),
-  makeRoute(),
+  { ...windyRoute, checkpoints: [windy, windyRoute.checkpoints[1]!] },
+  makeRoute({ points: [[39.74, -104.98], [37, -100], [41.26, -95.93]] }),
 ]);
+const request: TripRequest = {
+  origin: { name: "Denver, CO", lat: 39.74, lon: -104.98 },
+  destination: { name: "Omaha, NE", lat: 41.26, lon: -95.93 },
+  departure: "2026-12-28T14:00:00Z",
+  load_lb: 30000,
+  spacing_miles: 50,
+};
+const ON_ROAD = { point: { x: 50, y: 103 }, lngLat: { lng: -104.98, lat: 39.74 } };
+const OFF_ROAD = { point: { x: 5, y: 5 }, lngLat: { lng: -120, lat: 48 } };
 const onSelectRoute = vi.fn();
 
 const tripMap = (selectedIndex = 0, shownTrip: typeof trip | null = trip) => (
-  <TripMap request={null} trip={shownTrip} selectedIndex={selectedIndex} onSelectRoute={onSelectRoute} />
+  <TripMap
+    request={request}
+    trip={shownTrip}
+    selectedIndex={selectedIndex}
+    onSelectRoute={onSelectRoute}
+  />
 );
-const emit = (type: string, event: object = { point: { x: 5, y: 5 } }) =>
+const emit = (type: string, event: object = OFF_ROAD) =>
   act(() => fakeMap.listeners.get(type)?.forEach((listen) => listen(event)));
 const latestData = (source: string) => fakeMap.sources.get(source)!.setData.mock.lastCall![0];
+const namesOn = (source: string) =>
+  latestData(source).features.map(({ properties }: Feature) => properties!.name);
 
+const heatUpdates = () => fakeMap.sources.get("heat")!.updateImage;
+const latestHeat = (): ImageData => heatUpdates().mock.lastCall![0].image;
 const slider = () => screen.getByRole("slider", { name: "Time on your trip" });
+const opacity = ({ data }: ImageData) => Math.max(...data.filter((_, index) => index % 4 === 3));
+
+/** Makes the next clicks land on one feature of each given layer. */
+function putUnderPointer(indexByLayer: Record<string, number>) {
+  fakeMap.queryRenderedFeatures.mockImplementation((_box, { layers: [layer] }) =>
+    layer in indexByLayer ? [{ properties: { index: indexByLayer[layer] } }] : [],
+  );
+}
+
 beforeEach(() => {
   vi.clearAllMocks();
   // Without motion, the haze is at its hour at once.
@@ -114,6 +143,97 @@ test("before a trip, it is a plain map", () => {
   expect(screen.queryByRole("list", { name: "Weather risk" })).not.toBeInTheDocument();
   expect(screen.queryByRole("slider")).not.toBeInTheDocument();
   expect(fakeMap.setLayoutProperty).toHaveBeenLastCalledWith("heat", "visibility", "none");
+});
+
+test("draws and fits the trip, and names its cities and the other route", () => {
+  render(tripMap());
+  emit("style.load");
+
+  expect(latestData("routes").features).toHaveLength(2);
+  expect(latestData("road").features.map(({ properties }: Feature) => properties!.risk)).toEqual([2, 0]);
+  expect(namesOn("trip-cities")).toEqual(["Denver", "Omaha"]);
+  expect(namesOn("route-tags")).toEqual(["Route 2"]);
+  expect(fakeMap.fitBounds).toHaveBeenCalledOnce();
+});
+
+test("the haze lies under the lines, and the lines under the place names", () => {
+  render(tripMap());
+  emit("style.load");
+
+  const placements = fakeMap.addLayer.mock.calls.map(([layer, before]) => [layer.id, before]);
+  expect(placements).toContainEqual(["heat", "state-lines"]);
+  expect(placements).toContainEqual(["routes", "place-names"]);
+  expect(fakeMap.setLayoutProperty).toHaveBeenLastCalledWith("heat", "visibility", "visible");
+});
+
+test("moving the slider changes the haze and nothing else", async () => {
+  const risks = Array.from({ length: 49 }, (_, hour): Risk => (hour === 12 ? 4 : 0));
+  const heatmap = { ...trip.heatmap, points: [makeHeatPoint(39.74, -104.98, risks)] };
+  render(tripMap(0, { ...trip, heatmap }));
+  emit("style.load");
+  expect(opacity(latestHeat())).toBe(0);
+  const roadsDrawn = fakeMap.sources.get("road")!.setData.mock.calls.length;
+  fireEvent.change(slider(), { target: { value: "12" } });
+
+  await waitFor(() => expect(opacity(latestHeat())).toBeGreaterThan(100));
+  expect(fakeMap.sources.get("road")!.setData).toHaveBeenCalledTimes(roadsDrawn);
+  expect(fakeMap.fitBounds).toHaveBeenCalledOnce();
+});
+
+test("another selection keeps the map, its position and the time", () => {
+  const { rerender } = render(tripMap());
+  emit("style.load");
+  fireEvent.change(slider(), { target: { value: "12" } });
+  rerender(tripMap(1));
+
+  expect(latestData("road").features.map(({ properties }: Feature) => properties!.risk)).toEqual([0]);
+  expect(namesOn("route-tags")).toEqual(["Route 1"]);
+  expect(slider()).toHaveValue("12");
+  expect(createMap).toHaveBeenCalledOnce();
+  expect(fakeMap.fitBounds).toHaveBeenCalledOnce();
+});
+
+test("clicking a line selects its route", () => {
+  render(tripMap());
+  emit("style.load");
+  putUnderPointer({ routes: 1 });
+  emit("click");
+
+  expect(onSelectRoute).toHaveBeenCalledExactlyOnceWith(1);
+});
+
+test("pointing at the road shows its checkpoint, not the route under it", () => {
+  const { rerender } = render(tripMap());
+  emit("style.load");
+  putUnderPointer({ routes: 1 });
+  emit("click", ON_ROAD);
+
+  expect(screen.getByText("Mile 0, Mon, Dec 28, 7:00 AM MST")).toBeInTheDocument();
+  expect(screen.getByText("Wind 38 mph, rain 0.12 in/hr, no snow")).toBeInTheDocument();
+  expect(onSelectRoute).not.toHaveBeenCalled();
+
+  rerender(tripMap(1));
+  expect(screen.queryByText(/^Mile/)).not.toBeInTheDocument();
+});
+
+test("a tag above the road selects its route", () => {
+  render(tripMap());
+  emit("style.load");
+  putUnderPointer({ "route-tags": 1 });
+  emit("click", ON_ROAD);
+
+  expect(onSelectRoute).toHaveBeenCalledExactlyOnceWith(1);
+  expect(screen.queryByText(/^Mile/)).not.toBeInTheDocument();
+});
+
+test("leaving the road closes the details", () => {
+  render(tripMap());
+  emit("style.load");
+  putUnderPointer({});
+  emit("mousemove", ON_ROAD);
+  expect(screen.getByText(/^Mile/)).toBeInTheDocument();
+  emit("mousemove", OFF_ROAD);
+  expect(screen.queryByText(/^Mile/)).not.toBeInTheDocument();
 });
 
 test("a browser that cannot draw the map gets an explanation", () => {
