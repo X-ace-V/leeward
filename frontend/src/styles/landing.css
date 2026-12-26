@@ -1,81 +1,84 @@
 .landing {
   max-width: 78rem;
   margin: 0 auto;
-  /* Placed from the top, so that nothing moves when a message appears below. */
-  padding: clamp(2.5rem, 14vh, 12rem) 1.5rem 2.5rem;
+  padding: 1.25rem 1.5rem 2.5rem;
 }
 
 .landing h1 {
-  margin: 0 auto;
-  font-size: 2.5rem;
-  letter-spacing: -0.02em;
+  /* Unseen here, so there is nothing to glide to the results page. */
+  view-transition-name: none;
 }
 
 .landing .intro {
-  margin: 0.5rem 0 2rem;
+  margin: 0 0 2rem;
   color: var(--text-quiet);
   text-align: center;
   text-wrap: balance;
 }
 
 @media (min-width: 700px) {
-  .landing h1 {
-    font-size: 3.5rem;
-  }
-
   .landing .intro {
-    margin: 0.75rem 0 3.5rem;
+    margin: 0.5rem 0 3rem;
     font-size: 1.25rem;
   }
 
-  .landing .trip-form {
-    grid-template-columns: 1fr 1fr;
-    row-gap: 0.75rem;
-    max-width: 44rem;
+  /* Two by two, with the button at the end. */
+  .landing .trip-bar {
+    grid-template-columns: 1fr 1fr auto;
+    max-width: 52rem;
     margin: 0 auto;
   }
 
-  /* Room for a message, so that the fields below stay in place. */
-  .landing .field-messages {
-    min-height: 1.5rem;
+  .landing .trip-bar button {
+    grid-area: 1 / 3 / span 2;
+    align-self: center;
+    margin: 0 0.375rem 0 0.75rem;
   }
 
-  .landing .trip-form button,
-  .landing .spacing {
-    grid-column: 1 / -1;
+  .landing .field:nth-child(2)::before {
+    display: none;
   }
 
-  .landing .trip-form button {
-    margin-top: 0.75rem;
+  .landing .field + .field::after {
+    content: "";
+    position: absolute;
+    top: 1.125rem;
+    bottom: 1.125rem;
+    left: -1px;
+    border-left: 1px solid var(--line-quiet);
   }
 
-  .landing .spacing,
-  .landing .planning-status,
-  .landing .trip-error {
-    text-align: center;
+  .landing .field:nth-child(3)::after {
+    display: none;
+  }
+
+  /* Wider than its narrow input, so that addresses fit. */
+  .landing .field ul {
+    min-width: 22rem;
   }
 }
 
 @media (min-width: 1100px) {
-  /* Labels, inputs and messages each get a row of the form, so they always line up. */
-  .landing .trip-form {
-    grid-template: auto auto minmax(4.25rem, auto) auto / 1fr 1fr 15.5rem 13rem 11rem;
-    gap: 0.375rem 0.75rem;
+  .landing .trip-bar {
+    grid-template-columns: 1fr 1fr 1.08fr 0.86fr auto;
     max-width: none;
   }
 
-  .landing .field {
-    grid-row: 1 / span 3;
-    grid-template-rows: subgrid;
+  .landing .trip-bar button {
+    grid-area: auto;
   }
 
-  .landing .trip-form button {
-    grid-area: 2 / 5;
-    margin-top: 0;
+  /* All in one row, so every hairline stands upright. */
+  .landing .field::before {
+    display: none;
   }
 
-  /* Wider than its narrow input, so that addresses fit. */
-  .landing .field-control ul {
-    width: 22rem;
+  .landing .field:nth-child(3)::after {
+    display: block;
   }
+}
+
+.landing .planning-status,
+.landing .trip-error {
+  text-align: center;
 }

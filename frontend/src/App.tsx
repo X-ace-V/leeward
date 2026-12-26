@@ -3,6 +3,7 @@ import { flushSync } from "react-dom";
 
 import { planTrip, type Trip, type TripRequest } from "./api";
 import { MapBoundary } from "./map/MapBoundary";
+import { Scene } from "./scene/Scene";
 import { TripAnswer } from "./TripAnswer";
 import { TripForm } from "./TripForm";
 import { TripRoutes } from "./TripRoutes";
@@ -59,50 +60,53 @@ export function App() {
   }
 
   return (
-    <main className={isLanding ? "landing" : "results"}>
-      <div className="trip-panel">
-        <h1>Leeward</h1>
-        {isLanding && (
-          <p className="intro">Find the safest truck route for the weather on your trip.</p>
-        )}
-        {planned && !isFormOpen && <TripSummary request={planned.request} onEdit={handleEdit} />}
-        {/* Hidden, not removed, so that it keeps the driver's answers. */}
-        <div ref={form} hidden={!isFormOpen} onChange={preloadMap}>
-          <TripForm isPlanning={isPlanning} onSubmit={handleSubmit} />
-        </div>
-        {error && (
-          <p className="error trip-error" role="alert">
-            {error}
+    <>
+      {isLanding && <Scene />}
+      <main className={isLanding ? "landing" : "results"}>
+        <div className="trip-panel">
+          <h1 className={isLanding ? "visually-hidden" : undefined}>Leeward</h1>
+          {isLanding && (
+            <p className="intro">Find the safest truck route for the weather on your trip.</p>
+          )}
+          {planned && !isFormOpen && <TripSummary request={planned.request} onEdit={handleEdit} />}
+          {/* Hidden, not removed, so that it keeps the driver's answers. */}
+          <div ref={form} hidden={!isFormOpen} onChange={preloadMap}>
+            <TripForm isPlanning={isPlanning} onSubmit={handleSubmit} />
+          </div>
+          {error && (
+            <p className="error trip-error" role="alert">
+              {error}
+            </p>
+          )}
+          <p className="planning-status" role="status">
+            {isPlanning &&
+              "Finding truck routes and checking the weather along them. This can take about 15 seconds."}
           </p>
-        )}
-        <p className="planning-status" role="status">
-          {isPlanning &&
-            "Finding truck routes and checking the weather along them. This can take about 15 seconds."}
-        </p>
-        {trip && <TripAnswer trip={trip} />}
-      </div>
-      {!isLanding && (
-        <div className="trip-map">
-          <MapBoundary trip={trip}>
-            {isMapStarted && (
-              <Suspense>
-                <TripMap
-                  trip={trip}
-                  selectedIndex={selectedIndex}
-                  onSelectRoute={setSelectedIndex}
-                />
-              </Suspense>
-            )}
-          </MapBoundary>
+          {trip && <TripAnswer trip={trip} />}
         </div>
-      )}
-      {trip && (
-        <TripRoutes
-          routes={trip.routes}
-          selectedIndex={selectedIndex}
-          onSelect={setSelectedIndex}
-        />
-      )}
-    </main>
+        {!isLanding && (
+          <div className="trip-map">
+            <MapBoundary trip={trip}>
+              {isMapStarted && (
+                <Suspense>
+                  <TripMap
+                    trip={trip}
+                    selectedIndex={selectedIndex}
+                    onSelectRoute={setSelectedIndex}
+                  />
+                </Suspense>
+              )}
+            </MapBoundary>
+          </div>
+        )}
+        {trip && (
+          <TripRoutes
+            routes={trip.routes}
+            selectedIndex={selectedIndex}
+            onSelect={setSelectedIndex}
+          />
+        )}
+      </main>
+    </>
   );
 }

@@ -1,0 +1,27 @@
+/* A scrollbar that comes and goes would change the width of the scene, and it would have to be drawn anew. */
+html {
+  scrollbar-gutter: stable;
+}
+
+/* The height is set here, so that nothing moves when the scene arrives. */
+.scene {
+  position: relative;
+  height: 196px;
+  overflow: hidden;
+}
+
+/* Stays in the middle while the window changes its size. */
+.scene canvas {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+@media (min-width: 700px) {
+  /* Low enough that the whole form stays in view on a small laptop. */
+  .scene {
+    height: 336px;
+    /* Part of the empty space of a tall window goes above the scene. */
+    margin-top: clamp(0px, (100vh - 42rem) * 0.3, 8rem);
+  }
+}
