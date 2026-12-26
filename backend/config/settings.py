@@ -14,6 +14,7 @@ TOMTOM_API_KEY = os.environ.get("TOMTOM_API_KEY", "")
 INSTALLED_APPS = ["trips"]
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "django.middleware.gzip.GZipMiddleware",
     "django.middleware.common.CommonMiddleware",
 ]
 ROOT_URLCONF = "config.urls"
