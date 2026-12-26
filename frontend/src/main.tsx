@@ -4,8 +4,10 @@ import { createRoot } from "react-dom/client";
 import { App } from "./App";
 import "./styles/base.css";
 import "./styles/form.css";
+import "./styles/landing.css";
 import "./styles/results.css";
 import "./styles/map.css";
+import "./styles/transition.css";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

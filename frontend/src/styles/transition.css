@@ -1,0 +1,31 @@
+::view-transition-group(*) {
+  animation-duration: 450ms;
+  animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* The old words are nearly gone before the new ones appear, so the two are never read at once. */
+::view-transition-old(*) {
+  animation-duration: 200ms;
+}
+
+::view-transition-new(*) {
+  animation-duration: 300ms;
+  animation-delay: 150ms;
+  animation-fill-mode: both;
+}
+
+/* The name is the same on both pages, so it only moves. */
+::view-transition-old(name) {
+  animation: none;
+  opacity: 0;
+}
+
+::view-transition-new(name) {
+  animation: none;
+}
+
+/* The form and its summary have different shapes, so they move without stretching. */
+::view-transition-old(trip),
+::view-transition-new(trip) {
+  width: auto;
+}
