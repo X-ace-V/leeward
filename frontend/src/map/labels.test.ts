@@ -47,9 +47,14 @@ test("a cause moves along its road when something else is in the way", () => {
   expect(placeCause("Snow", places, drivenRoad(straight), { frame, taken })?.index).toBe(1);
 });
 
+test("beside a road that climbs, a cause stays although the truck passes it", () => {
+  const climbing = drivenRoad([{ x: 400, y: 100 }, { x: 400, y: 500 }]);
+  expect(placeCause("Strong wind", [city], climbing, { frame, taken: [] })?.side).toBe("right");
+});
+
 test("a cause covers no other road, and is left out where there is no room", () => {
-  const below = straight.map(({ x, y }) => ({ x, y: y + 22 }));
-  const roads = { ...drivenRoad(straight), all: [straight, below] };
+  const [above, below] = [-22, 22].map((shift) => straight.map(({ x, y }) => ({ x, y: y + shift })));
+  const roads = { ...drivenRoad(straight), all: [straight, above!, below!] };
   expect(placeCause("Snow", places, roads, { frame, taken: [] })).toBeUndefined();
 });
 

@@ -54,7 +54,10 @@ export function placeCityName(name: string, city: Pixel, roads: RoadsOnScreen, s
   return { side, box: boxAt(side) };
 }
 
-/** Puts the cause of a risk beside the first place on its road where it covers nothing, if there is one. */
+/**
+ * Puts the cause of a risk beside the first place on its road where it covers nothing, if there is one.
+ * Best is a place that the truck does not pass either, but a road that climbs may not have any.
+ */
 export function placeCause(
   name: string,
   places: Pixel[],
@@ -62,17 +65,20 @@ export function placeCause(
   { frame, taken }: Space,
 ): PlacedCause | undefined {
   const size = { width: name.length * CAUSE_LETTER_PX, height: CAUSE_HEIGHT_PX };
-  for (const [index, place] of places.entries()) {
-    for (const side of ["below", "right", "left", "above"] as const) {
-      const box = boxBeside(place, side, size, CAUSE_GAPS);
-      const isFree =
+  const free = places
+    .flatMap((place, index) =>
+      (["below", "right", "left", "above"] as const).map((side) => ({
+        index,
+        side,
+        box: boxBeside(place, side, size, CAUSE_GAPS),
+      })),
+    )
+    .filter(
+      ({ box }) =>
         hasRoom(boxAround(box, CAUSE_AIR_PX), { frame, taken }) &&
-        !isPassedBy(box, roads.truck, TRUCK) &&
-        !roads.all.some((road) => isPassedBy(box, road, ROAD));
-      if (isFree) return { index, side, box };
-    }
-  }
-  return undefined;
+        !roads.all.some((road) => isPassedBy(box, road, ROAD)),
+    );
+  return free.find(({ box }) => !isPassedBy(box, roads.truck, TRUCK)) ?? free[0];
 }
 
 const hasRoom = (box: Box, { frame, taken }: Space) =>
