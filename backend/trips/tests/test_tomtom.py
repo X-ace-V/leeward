@@ -26,6 +26,20 @@ ROUTE = {
         {"pointIndex": 2, "distanceInMeters": 3218.688, "travelTimeInSeconds": 200},
     ],
 }
+
+
+def straight_route(lat, seconds=1000):
+    """About 107 miles due east along one latitude, with its halfway point at longitude -100."""
+    return {
+        "summary": {"lengthInMeters": 172_000, "travelTimeInSeconds": seconds},
+        "legs": [{"points": [{"latitude": lat, "longitude": lon} for lon in (-101, -100, -99)]}],
+        "progress": [
+            {"pointIndex": i, "distanceInMeters": 86_000 * i, "travelTimeInSeconds": seconds * i / 2}
+            for i in range(3)
+        ],
+    }
+
+
 CITY = {"address": {"freeformAddress": "Denver, CO"}, "position": {"lat": 39.7, "lon": -104.9}}
 TRUCK_STOP = {
     "poi": {"name": "Love's Travel Stop"},
@@ -46,6 +60,10 @@ class TomTomTestCase(SimpleTestCase):
     def setUp(self):
         patcher = patch("trips.tomtom.requests.get")
         self.get = patcher.start()
+        self.addCleanup(patcher.stop)
+        # Extra routes are asked for by POST. Tests that do not care get none.
+        patcher = patch("trips.tomtom.requests.post", return_value=reply({"routes": []}))
+        self.post = patcher.start()
         self.addCleanup(patcher.stop)
 
 
@@ -95,6 +113,63 @@ class FetchRoutesTests(TomTomTestCase):
         self.assertEqual(routes[0].progress, [Progress(0, 0, 0), Progress(2, 2, 200)])
         self.assertEqual(routes[0].distance_miles, 2)
         self.assertEqual(routes[0].duration_seconds, 200)
+
+
+class ExtraRouteTests(TomTomTestCase):
+    def fetch_latitudes(self, first, *extra):
+        """The latitude of each route returned, given TomTom's first reply and its later ones."""
+        self.get.return_value = reply({"routes": first})
+        self.post.side_effect = extra
+        return [route.points[0].lat for route in fetch_routes(DENVER, OMAHA, DEPARTURE, 30_000)]
+
+    def test_three_routes_need_no_extra_request(self):
+        self.fetch_latitudes([straight_route(lat) for lat in (40, 41, 42)])
+        self.post.assert_not_called()
+
+    def test_adds_only_the_missing_routes(self):
+        third = reply({"routes": [straight_route(42)]})
+        self.assertEqual(self.fetch_latitudes([straight_route(40), straight_route(41)], third), [40, 41, 42])
+        second = reply({"routes": [straight_route(41)]})
+        self.assertEqual(self.fetch_latitudes([straight_route(40)], second, third), [40, 41, 42])
+        self.assertEqual(self.post.call_count, 3)
+
+    def test_asks_for_the_same_trip_away_from_the_middle_of_each_route(self):
+        self.fetch_latitudes([straight_route(40), straight_route(41)], reply({"routes": [straight_route(42)]}))
+        self.assertEqual(self.post.call_args.args, self.get.call_args.args)
+        self.assertEqual(
+            self.post.call_args.kwargs["params"], self.get.call_args.kwargs["params"] | {"maxAlternatives": 0}
+        )
+        areas = self.post.call_args.kwargs["json"]["avoidAreas"]["rectangles"]
+        for area, lat in zip(areas, (40, 41), strict=True):
+            south_west, north_east = area["southWestCorner"], area["northEastCorner"]
+            # 5% of 107 miles is 5.3 miles, or 0.077 degrees of latitude and 0.1 of longitude.
+            self.assertAlmostEqual(south_west["latitude"], lat - 0.077, 2)
+            self.assertAlmostEqual(north_east["latitude"], lat + 0.077, 2)
+            self.assertAlmostEqual(south_west["longitude"], -100.1, 2)
+            self.assertAlmostEqual(north_east["longitude"], -99.9, 2)
+
+    def test_avoided_areas_stay_within_the_tomtom_limit(self):
+        coast_to_coast = straight_route(40)
+        coast_to_coast["summary"]["lengthInMeters"] = 4_500_000
+        self.fetch_latitudes([coast_to_coast, straight_route(41)], reply({"routes": []}))
+        area = self.post.call_args.kwargs["json"]["avoidAreas"]["rectangles"][0]
+        height = area["northEastCorner"]["latitude"] - area["southWestCorner"]["latitude"]
+        self.assertLess(height * 111, 160)  # km
+
+    def test_unhelpful_extra_routes_are_left_out(self):
+        for name, extra in {
+            "same middle": reply({"routes": [straight_route(40.01)]}),
+            "over twice as long": reply({"routes": [straight_route(42, seconds=2001)]}),
+            "none": reply({"routes": []}),
+        }.items():
+            with self.subTest(name):
+                self.assertEqual(self.fetch_latitudes([straight_route(40), straight_route(41)], extra), [40, 41])
+
+    def test_a_failed_extra_request_keeps_the_routes_found(self):
+        no_route = {"detailedError": {"code": "NO_ROUTE_FOUND"}}
+        for failure in (requests.Timeout(), reply("", 429), reply(no_route, 400), reply("not json")):
+            with self.subTest(failure=failure):
+                self.assertEqual(self.fetch_latitudes([straight_route(40), straight_route(41)], failure), [40, 41])
 
 
 class FailureTests(TomTomTestCase):

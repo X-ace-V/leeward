@@ -34,6 +34,10 @@ Only `tomtom.py` and `weather.py` use the network. Tests replace their HTTP call
   Any No Travel or Severe stretch counts as at least 1 mile, so a short one never rounds away.
 - **No safe route:** if every route has No Travel miles, the app says not to go.
 - **Truck weight** sent to TomTom is the load plus 35,000 lb for an empty tractor and trailer.
+- **Three routes:** when TomTom finds fewer, we ask again for a route that avoids a square around the
+  middle of each route found (reaching 5% of the trip's miles, at most 45, each way). TomTom may
+  still cross a square when no other road is practical. We leave out such a route, or one that takes over
+  twice the first route's time, and show fewer than three.
 - **Departure** must be from now to 12 days ahead, so the trip and heatmap fit the 16-day forecast.
 - **Heatmap** hours 0 to 48 count from the first full hour at or after departure (`heatmap.start`).
   It reuses the checkpoint forecasts, so it costs no extra calls. Its points are rounded to 2 decimals
