@@ -28,10 +28,10 @@ test("on the way west, behind is to the right", () => {
   expect(lineUpTrucks([at(50), at(50)], 0, 60, true)[1]!.x).toBeGreaterThan(50);
 });
 
-test("a quiet truck fades into the town, and a third one joins after the start", () => {
-  const second = { x: 0, y: 0, behind: 1 };
-  expect(quietTruckOpacity(second, 0, 9, 10)).toBe(1);
-  expect(quietTruckOpacity(second, 9.5, 9, 10)).toBe(0);
-  expect(quietTruckOpacity({ ...second, behind: 2 }, 0, 9, 10)).toBe(0);
-  expect(quietTruckOpacity({ ...second, behind: 2 }, 0.2, 9, 10)).toBe(1);
+test("a quiet truck fades into the town, and one behind another joins after the start", () => {
+  const alone = { x: 0, y: 0, behind: 0 };
+  expect(quietTruckOpacity(alone, 0, 9, 10)).toBe(1);
+  expect(quietTruckOpacity(alone, 9, 9, 10)).toBe(0);
+  expect(quietTruckOpacity({ ...alone, behind: 1 }, 0, 9, 10)).toBe(0);
+  expect(quietTruckOpacity({ ...alone, behind: 1 }, 0.2, 9, 10)).toBe(1);
 });

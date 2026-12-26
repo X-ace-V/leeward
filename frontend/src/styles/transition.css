@@ -14,11 +14,33 @@
   animation-fill-mode: both;
 }
 
+/* The answer waits until the summary has left the place of its first words. */
+:root:has(.trip-summary)::view-transition-new(root) {
+  animation-duration: 250ms;
+  animation-delay: 250ms;
+}
+
 /* The form, the road card and the summary are one card that changes its shape. What is on it does not stretch. */
 ::view-transition-group(trip) {
   background: var(--surface);
   border-radius: 1.375rem;
+}
+
+/* Without a background, as the old and the new add up their light here and would turn white. */
+::view-transition-image-pair(trip) {
+  border-radius: 1.375rem;
   box-shadow: var(--shadow);
+}
+
+/* The summary has no frame, so the card loses its own on the way. */
+:root:has(.trip-summary)::view-transition-image-pair(trip) {
+  animation: lose-shadow 450ms both;
+}
+
+@keyframes lose-shadow {
+  to {
+    box-shadow: 0 0.75rem 2.5rem -0.75rem transparent;
+  }
 }
 
 ::view-transition-old(trip),

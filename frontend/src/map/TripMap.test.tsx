@@ -234,7 +234,7 @@ test("pointing at the road shows its checkpoint, not the route under it", () => 
   putUnderPointer(1);
   emit("click", ON_ROAD);
 
-  expect(screen.getByText("Mile 0, Mon, Dec 28, 7:00 AM MST")).toBeInTheDocument();
+  expect(screen.getByText("Mile 0, Mon 7:00 AM")).toBeInTheDocument();
   expect(screen.getByText("Wind 38 mph, rain 0.12 in/hr, no snow")).toBeInTheDocument();
   expect(onSelectRoute).not.toHaveBeenCalled();
 

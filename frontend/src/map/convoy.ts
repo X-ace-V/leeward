@@ -15,7 +15,7 @@ const STEP_UP = 0.2;
 
 /** Shares of the whole drive. */
 const DEPARTURE_FADE = 0.02;
-const ARRIVAL_FADE = { from: 0.012, to: -0.02 };
+const ARRIVAL_FADE = { from: 0.03, to: 0 };
 
 /** Puts trucks that share a road at the same time side by side. The chosen one keeps its place. */
 export function lineUpTrucks(
@@ -43,8 +43,8 @@ export function lineUpTrucks(
 }
 
 /**
- * How much of a truck that is not the chosen one shows. It fades into the town when it arrives. A
- * third truck in the same place joins only after the start, or they would be a crowd.
+ * How much of a truck that is not the chosen one shows. It fades into the town when it arrives.
+ * One behind another truck joins only after the start, or its edges would look like dirt around that one.
  */
 export function quietTruckOpacity(
   { behind }: PlacedTruck,
@@ -54,9 +54,8 @@ export function quietTruckOpacity(
 ): number {
   const driven = hour / lastArrivalHour;
   const left = (arrivalHour - hour) / lastArrivalHour;
-  const isThird = Math.min(Math.max(behind - 1, 0), 1);
   return (
     smoothstep(ARRIVAL_FADE.to, ARRIVAL_FADE.from, left) *
-    (1 - isThird * (1 - smoothstep(0, DEPARTURE_FADE, driven)))
+    (1 - Math.min(behind, 1) * (1 - smoothstep(0, DEPARTURE_FADE, driven)))
   );
 }

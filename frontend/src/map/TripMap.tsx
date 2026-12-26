@@ -14,7 +14,7 @@ import { usePointedCheckpoint } from "./usePointedCheckpoint";
 
 // Room for the trucks, their weather and the names of the cities.
 const FIT_PADDING = { top: 90, right: 84, bottom: 84, left: 70 };
-const SMALL_FIT_PADDING = { top: 44, right: 40, bottom: 66, left: 34 };
+const SMALL_FIT_PADDING = { top: 44, right: 50, bottom: 66, left: 50 };
 /** Two places in one town should still show the town. */
 const CLOSEST_FIT = 13;
 

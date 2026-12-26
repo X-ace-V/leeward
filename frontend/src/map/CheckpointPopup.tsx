@@ -4,7 +4,11 @@ import { createPortal } from "react-dom";
 
 import type { Checkpoint } from "../api";
 import { RISK_LEVELS } from "../risk";
-import { describeWeather, formatTime, formatWholeNumber } from "../wording";
+import { describeWeather, formatClockTime, formatWholeNumber } from "../wording";
+
+/** On a small map it is half as wide, so that it fits on one side of any place, above the buttons. */
+const SMALL_MAP = { maxWidth: "11rem", offset: 4, padding: { bottom: 56 } };
+const WIDE_MAP = { maxWidth: "18rem", offset: 10 };
 
 type CheckpointPopupProps = {
   map: MapLibreMap;
@@ -20,8 +24,7 @@ export function CheckpointPopup({ map, checkpoint }: CheckpointPopupProps) {
     const popup = new Popup({
       closeOnClick: false,
       closeButton: false,
-      maxWidth: "18rem",
-      offset: 10,
+      ...(matchMedia("(max-width: 799px)").matches ? SMALL_MAP : WIDE_MAP),
     })
       .setLngLat([checkpoint.lon, checkpoint.lat])
       .setDOMContent(content)
@@ -35,7 +38,7 @@ export function CheckpointPopup({ map, checkpoint }: CheckpointPopupProps) {
     <>
       <strong>{RISK_LEVELS[checkpoint.risk].name} risk</strong>
       <p>
-        Mile {formatWholeNumber(checkpoint.mile)}, {formatTime(checkpoint.eta)}
+        Mile {formatWholeNumber(checkpoint.mile)}, {formatClockTime(checkpoint.eta)}
       </p>
       <p>{describeWeather(checkpoint)}</p>
     </>,

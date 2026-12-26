@@ -1,8 +1,7 @@
 .trip-map {
   position: relative;
-  height: 75vh;
-  /* Room for the trip when a phone is held sideways. */
-  min-height: 32rem;
+  /* Low enough that the lanes and the slider below it still fit on the first screen. */
+  height: max(244px, 30vh);
   /* The land. The map itself is clear, so nothing changes colour when it arrives. */
   background: #fbfaf8;
   view-transition-name: map;
@@ -86,7 +85,7 @@
   box-shadow: var(--shadow);
 }
 
-@media (pointer: coarse) {
+@media (pointer: coarse), (max-width: 799px) {
   .trip-map .maplibregl-ctrl-group {
     display: flex;
   }
@@ -99,6 +98,31 @@
   .trip-map .maplibregl-ctrl-group button + button {
     border-top: 0;
     border-left: 1px solid var(--line-quiet);
+  }
+}
+
+@media (max-width: 799px) {
+  /* The lower edge belongs to the buttons: play on the left, zoom on the right. */
+  .trip-map .maplibregl-ctrl-top-right {
+    top: auto;
+    bottom: 0.625rem;
+  }
+
+  .trip-map .maplibregl-ctrl-bottom-right {
+    top: 0;
+    right: auto;
+    bottom: auto;
+    left: 0;
+  }
+
+  .trip-map .maplibregl-ctrl-attrib {
+    font-size: 0.5625rem;
+  }
+
+  .trip-map .maplibregl-popup-content {
+    padding: 0.375rem 0.75rem;
+    font-size: 0.8125rem;
+    line-height: 1.3;
   }
 }
 
