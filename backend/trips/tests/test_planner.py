@@ -77,6 +77,13 @@ class PlanTripTests(SimpleTestCase):
             for lat, lon in [(40.0, -100.0), (40.5, -99.5), (41.0, -99.0)]
         ])
 
+    def test_scores_are_not_rounded(self):
+        self.fetch_routes.return_value = [straight_route(41.0, miles=60.25)]
+        self.blow(30, where=lambda point, hour: point.lat == 41)
+        route = self.plan()["routes"][0]
+        self.assertSequenceEqual(route["miles_by_risk"], (55.125, 5.125, 0, 0, 0))
+        self.assertEqual(route["average_risk"], 5.125 / 60.25)
+
     def test_safest_route_comes_first_even_when_slower(self):
         self.blow(46, where=lambda point, hour: point.lat > 40)
         trip = self.plan()
