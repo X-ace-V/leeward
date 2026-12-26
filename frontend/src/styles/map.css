@@ -4,6 +4,7 @@
   /* Room for the trip above the key when a phone is held sideways. */
   min-height: 28rem;
   background: var(--surface-quiet);
+  view-transition-name: map;
 }
 
 .map-canvas {

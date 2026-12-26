@@ -13,6 +13,7 @@ Helps a truck driver pick the safest route, based on weather, load weight and tr
 4. **Look at the dots on the map.** Each is a weather check, coloured by its risk when your truck gets
    there. Click one for the time, wind, rain and snow.
 5. **Move the slider** to see how the weather along the routes changes over 48 hours.
+6. **Press "Edit"** next to your trip to change an answer and search again.
 
 ## How it picks a route
 

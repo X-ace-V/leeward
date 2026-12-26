@@ -14,11 +14,7 @@ export function TripAnswer({ trip }: { trip: Trip }) {
   const heading = useRef<HTMLHeadingElement>(null);
   const [best] = trip.routes;
 
-  // The form is as tall as the screen, so the answer would otherwise appear out of sight.
-  useEffect(() => {
-    heading.current?.scrollIntoView();
-    heading.current?.focus({ preventScroll: true });
-  }, [trip]);
+  useEffect(() => heading.current?.focus(), [trip]);
 
   if (!best) return null;
   if (!trip.can_travel) {

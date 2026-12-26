@@ -33,25 +33,13 @@ dd {
   outline-offset: 2px;
 }
 
-.app {
-  display: flex;
-  flex-direction: column;
-  min-height: 100vh;
-}
-
-.trip-panel {
-  padding: 2rem 1.5rem;
-}
-
 h1 {
+  /* As wide as its text, so that it glides from the landing page to the panel. */
+  width: fit-content;
+  view-transition-name: name;
   font-size: 1.5rem;
   font-weight: 600;
   line-height: 1.2;
-}
-
-.intro {
-  margin: 0.5rem 0 2rem;
-  color: var(--text-quiet);
 }
 
 .error {
@@ -65,15 +53,4 @@ h1 {
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
-}
-
-@media (min-width: 800px) {
-  .app {
-    display: grid;
-    grid-template: auto 1fr / 380px 1fr;
-  }
-
-  .trip-panel {
-    padding: 2.5rem 2rem;
-  }
 }

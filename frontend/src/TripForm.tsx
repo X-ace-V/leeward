@@ -22,6 +22,7 @@ export function TripForm({ isPlanning, onSubmit }: TripFormProps) {
 
   function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (isPlanning) return;
     const { request, errors } = readDraft(draft, new Date());
     setShowErrors(errors !== null);
     if (request) {
@@ -58,15 +59,20 @@ export function TripForm({ isPlanning, onSubmit }: TripFormProps) {
         onChange={(event) => update({ departure: event.target.value })}
       />
       <Field
-        label="How heavy is your load, in pounds?"
+        label="How heavy is your load?"
         name="load"
         inputMode="numeric"
         autoComplete="off"
         placeholder="For example, 30,000"
         value={draft.load}
+        hint="In pounds"
         error={errors.load}
         onChange={(event) => update({ load: event.target.value })}
       />
+      {/* Stays focusable while it waits, so the keyboard keeps its place. */}
+      <button type="submit" aria-disabled={isPlanning}>
+        {isPlanning ? "Checking…" : "Find safest route"}
+      </button>
       <label className="spacing">
         Check the weather every{" "}
         <select
@@ -78,9 +84,6 @@ export function TripForm({ isPlanning, onSubmit }: TripFormProps) {
           <option value={50}>50 miles</option>
         </select>
       </label>
-      <button type="submit" disabled={isPlanning}>
-        {isPlanning ? "Checking routes and weather…" : "Find safest route"}
-      </button>
     </form>
   );
 }

@@ -23,10 +23,15 @@ async function choosePlace(label: string, name: string) {
   await userEvent.click(await screen.findByRole("option", { name }));
 }
 
+async function search() {
+  await fillInTrip();
+  await userEvent.click(submitButton());
+}
+
 async function fillInTrip() {
   await choosePlace("Where from?", "Denver, CO");
   await choosePlace("Where to?", "Omaha, NE");
-  await userEvent.type(screen.getByLabelText("How heavy is your load, in pounds?"), "42,000");
+  await userEvent.type(screen.getByLabelText("How heavy is your load?"), "42,000");
 }
 
 beforeEach(() => {
@@ -40,10 +45,15 @@ beforeEach(() => {
   return () => vi.useRealTimers();
 });
 
+test("starts with the questions and no map", () => {
+  expect(screen.getByRole("heading", { name: "Leeward" })).toBeInTheDocument();
+  expect(submitButton()).toBeVisible();
+  expect(screen.queryByText(/Map shows/)).not.toBeInTheDocument();
+});
+
 test("sends the trip, with the default departure in UTC", async () => {
   vi.mocked(planTrip).mockResolvedValue(trip);
-  await fillInTrip();
-  await userEvent.click(submitButton());
+  await search();
 
   expect(planTrip).toHaveBeenCalledExactlyOnceWith({
     origin: denver,
@@ -89,8 +99,8 @@ test("explains each missing answer and moves to the first", async () => {
   expect(screen.getByLabelText("When are you leaving?")).toHaveAccessibleDescription(
     "Choose a date and time. In your time zone",
   );
-  expect(screen.getByLabelText("How heavy is your load, in pounds?")).toHaveAccessibleDescription(
-    "Enter the weight as a number, like 30,000.",
+  expect(screen.getByLabelText("How heavy is your load?")).toHaveAccessibleDescription(
+    "Enter the weight as a number, like 30,000. In pounds",
   );
   expect(planTrip).not.toHaveBeenCalled();
 });
@@ -105,22 +115,59 @@ test("typing a place without choosing it offers the list again", async () => {
   expect(screen.getByLabelText("Where from?")).toBeValid();
 });
 
-test("the button waits and says what is happening", async () => {
+test("keeps the answers in view while it searches, and searches once", async () => {
   let answer!: (trip: Trip) => void;
   vi.mocked(planTrip).mockReturnValue(new Promise((resolve) => (answer = resolve)));
-  await fillInTrip();
-  await userEvent.click(submitButton());
+  await search();
 
-  expect(screen.getByRole("button", { name: "Checking routes and weather…" })).toBeDisabled();
+  const waitingButton = screen.getByRole("button", { name: "Checking…" });
+  expect(waitingButton).toHaveFocus();
+  expect(screen.getByText(/^Finding truck routes/)).toBeVisible();
+  expect(screen.getByLabelText("Where from?")).toHaveValue("Denver, CO");
+  expect(screen.queryByText(/Map shows/)).not.toBeInTheDocument();
+  await userEvent.click(waitingButton);
+  expect(planTrip).toHaveBeenCalledOnce();
+
   answer(trip);
-  expect(await screen.findByRole("button", { name: "Find safest route" })).toBeEnabled();
+  expect(await screen.findByRole("heading", { name: "Take Route 1." })).toHaveFocus();
+  expect(screen.queryByText(/^Finding truck routes/)).not.toBeInTheDocument();
 });
 
-test("shows a failure, and clears it on the next try", async () => {
+test("shows the answer and the map, with the questions as one line", async () => {
+  vi.mocked(planTrip).mockResolvedValue(trip);
+  await search();
+
+  expect(await screen.findByText("Map shows route 0")).toBeInTheDocument();
+  expect(screen.getByText("Denver, CO to Omaha, NE").closest("p")).toHaveTextContent(
+    "Denver, CO to Omaha, NE Sat, Dec 26, 4:00 PM MST, 42,000 lb",
+  );
+  expect(screen.getByLabelText("Where from?")).not.toBeVisible();
+});
+
+test("Edit opens the form with every answer kept, ready for another search", async () => {
+  vi.mocked(planTrip).mockResolvedValue(trip);
+  await search();
+  await userEvent.click(await screen.findByRole("button", { name: "Edit" }));
+
+  expect(screen.getByLabelText("Where from?")).toHaveFocus();
+  expect(screen.getByLabelText("Where from?")).toHaveValue("Denver, CO");
+  expect(screen.getByLabelText("Where to?")).toHaveValue("Omaha, NE");
+  expect(screen.getByLabelText("When are you leaving?")).toHaveValue("2026-12-26T16:00");
+  const load = screen.getByLabelText("How heavy is your load?");
+  expect(load).toHaveValue("42,000");
+
+  await userEvent.clear(load);
+  await userEvent.type(load, "30,000{Enter}");
+  expect(await screen.findByText(/30,000 lb/)).toBeInTheDocument();
+  expect(planTrip).toHaveBeenLastCalledWith(expect.objectContaining({ load_lb: 30000 }));
+});
+
+test("a failed first search stays on the first page, and clears on the next try", async () => {
   vi.mocked(planTrip).mockRejectedValueOnce(new Error("No truck route exists."));
-  await fillInTrip();
-  await userEvent.click(submitButton());
+  await search();
   expect(await screen.findByRole("alert")).toHaveTextContent("No truck route exists.");
+  expect(submitButton()).toBeVisible();
+  expect(screen.queryByText(/Map shows/)).not.toBeInTheDocument();
 
   vi.mocked(planTrip).mockResolvedValue(trip);
   await userEvent.click(submitButton());
@@ -128,13 +175,26 @@ test("shows a failure, and clears it on the next try", async () => {
   expect(screen.queryByRole("alert")).not.toBeInTheDocument();
 });
 
+test("a failed later search shows beside the open form, without the old answer", async () => {
+  vi.mocked(planTrip).mockResolvedValueOnce(trip);
+  await search();
+  await userEvent.click(await screen.findByRole("button", { name: "Edit" }));
+  vi.mocked(planTrip).mockRejectedValue(new Error("No truck route exists."));
+  await userEvent.click(submitButton());
+
+  expect(await screen.findByRole("alert")).toHaveTextContent("No truck route exists.");
+  expect(screen.getByLabelText("Where from?")).toBeVisible();
+  expect(screen.getByText(/Map shows/)).toBeInTheDocument();
+  expect(screen.queryByRole("heading", { name: "Take Route 1." })).not.toBeInTheDocument();
+});
+
 test("a chosen route shows on the map, until the next search", async () => {
   vi.mocked(planTrip).mockResolvedValue(trip);
-  await fillInTrip();
-  await userEvent.click(submitButton());
+  await search();
   await userEvent.click(await screen.findByRole("radio", { name: /Route 2/ }));
   expect(await screen.findByText("Map shows route 1")).toBeInTheDocument();
 
+  await userEvent.click(screen.getByRole("button", { name: "Edit" }));
   await userEvent.click(submitButton());
   expect(await screen.findByRole("radio", { name: /Route 1/ })).toBeChecked();
   expect(screen.getByText("Map shows route 0")).toBeInTheDocument();

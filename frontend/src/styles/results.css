@@ -1,12 +1,67 @@
+.results {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+.results .trip-panel {
+  padding: 1.5rem;
+}
+
+.results h1 {
+  margin-bottom: 1.5rem;
+}
+
+/* Tight enough that a message below the form shows on a laptop. */
+.results .trip-form {
+  gap: 1rem;
+}
+
 .answer {
-  margin-top: 2.5rem;
+  margin-top: 1.5rem;
+}
+
+.trip-summary {
+  display: flex;
+  gap: 1rem;
+  align-items: start;
+  justify-content: space-between;
+  padding-bottom: 1.5rem;
+  border-bottom: 1px solid var(--line-quiet);
+  font-size: 0.9375rem;
+  view-transition-name: trip;
+}
+
+.trip-summary strong {
+  display: block;
+  font-weight: 500;
+}
+
+.trip-summary span {
+  color: var(--text-quiet);
+}
+
+.trip-summary button {
+  /* A comfortable target for a thumb, without pushing the text away. */
+  margin: -0.625rem -0.75rem;
+  padding: 0.625rem 0.75rem;
+  color: inherit;
+  background: none;
+  border: 0;
+  border-radius: 4px;
+  font: inherit;
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
 }
 
 .answer h2 {
+  /* Scrolls to the top of the page, so that the trip above the answer shows too. */
+  scroll-margin-top: 12rem;
   font-size: 1.75rem;
   font-weight: 600;
   line-height: 1.2;
-  scroll-margin-top: 1.5rem;
   /* It takes focus so screen readers start here, but it is not a control. */
   outline: none;
 }
@@ -99,6 +154,15 @@
 }
 
 @media (min-width: 800px) {
+  .results {
+    display: grid;
+    grid-template: auto 1fr / 380px 1fr;
+  }
+
+  .results .trip-panel {
+    padding: 2rem;
+  }
+
   .trip-routes {
     padding: 0 2rem 2.5rem;
   }
