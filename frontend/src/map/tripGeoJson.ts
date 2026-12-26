@@ -58,7 +58,7 @@ export function collect<G extends LineString | Point, P>(
   return { type: "FeatureCollection", features };
 }
 
-function line<P>(coordinates: LonLat[], properties: P): Feature<LineString, P> {
+export function line<P>(coordinates: LonLat[], properties: P): Feature<LineString, P> {
   return { type: "Feature", properties, geometry: { type: "LineString", coordinates } };
 }
 
