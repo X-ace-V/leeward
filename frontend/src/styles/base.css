@@ -6,6 +6,7 @@
   --surface: #ffffff;
   --surface-quiet: #f4f3f0;
   --error: #9b2c1f;
+  --shadow: 0 0.75rem 2.5rem -0.75rem rgb(29 28 26 / 0.14);
 
   color: var(--text);
   background: var(--surface);
