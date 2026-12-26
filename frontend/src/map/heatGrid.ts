@@ -3,9 +3,11 @@ import {
   degreesAround,
   latitudeAt,
   type LonLat,
+  type MercatorPoint,
   mercatorY,
   milesBetween,
   RADIANS,
+  toMercator,
 } from "./geometry";
 
 const CELLS_PER_REACH = 8;
@@ -28,6 +30,8 @@ export type HeatGrid = {
   /** How strongly each cell shows, from 0 away from the routes to 1 near them. */
   strengths: Float32Array;
   influences: Influence[];
+  /** The point nearest to each cell, or -1 where none is within reach. */
+  nearestPoints: Int32Array;
 };
 
 /** The cells that one point reaches, and its share in the value of each. */
@@ -40,8 +44,10 @@ export function buildHeatGrid(points: Heatmap["points"], reachMiles: number): He
   const cellCount = frame.columns * frame.rows;
   const strengths = new Float32Array(cellCount);
   const totals = new Float32Array(cellCount);
+  const nearestPoints = new Int32Array(cellCount).fill(-1);
+  const nearestMiles = new Float32Array(cellCount).fill(Infinity);
 
-  const influences = points.map((point) => {
+  const influences = points.map((point, index) => {
     const crowding = crowdingAt(point, points, reachMiles);
     const cells: number[] = [];
     const shares: number[] = [];
@@ -51,6 +57,10 @@ export function buildHeatGrid(points: Heatmap["points"], reachMiles: number): He
       shares.push(weight);
       totals[cell]! += weight;
       strengths[cell] = Math.max(strengths[cell]!, strengthAt(miles, reachMiles));
+      if (miles < nearestMiles[cell]!) {
+        nearestMiles[cell] = miles;
+        nearestPoints[cell] = index;
+      }
     });
     return { cells: Uint32Array.from(cells), shares: Float32Array.from(shares) };
   });
@@ -58,7 +68,16 @@ export function buildHeatGrid(points: Heatmap["points"], reachMiles: number): He
   for (const { cells, shares } of influences) {
     cells.forEach((cell, index) => (shares[index]! /= totals[cell]!));
   }
-  return { ...frame, strengths, influences };
+  return { ...frame, strengths, influences, nearestPoints };
+}
+
+/** The cell at a place on the Mercator map, or undefined outside the grid. */
+export function cellAt({ columns, rows, corners }: HeatGrid, { x, y }: MercatorPoint): number | undefined {
+  const [topLeft, , bottomRight] = corners.map(toMercator) as [MercatorPoint, MercatorPoint, MercatorPoint];
+  const column = Math.floor(((x - topLeft.x) / (bottomRight.x - topLeft.x)) * columns);
+  const row = Math.floor(((y - topLeft.y) / (bottomRight.y - topLeft.y)) * rows);
+  if (column < 0 || column >= columns || row < 0 || row >= rows) return undefined;
+  return row * columns + column;
 }
 
 /**

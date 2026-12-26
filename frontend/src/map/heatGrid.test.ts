@@ -2,7 +2,8 @@ import { expect, test } from "vitest";
 
 import type { Heatmap, Risk } from "../api";
 import { makeHeatPoint } from "../testTrips";
-import { buildHeatGrid, type HeatGrid, interpolateRisks } from "./heatGrid";
+import { toMercator } from "./geometry";
+import { buildHeatGrid, cellAt as cellAtPlace, type HeatGrid, interpolateRisks } from "./heatGrid";
 
 const REACH_MILES = 60;
 
@@ -81,4 +82,19 @@ test("rows follow the map's projection, so places far north and south both line 
     expect(risk).toBeCloseTo(risks[0]!);
     expect(strength).toBe(1);
   }
+});
+
+test("each cell knows its nearest point, however many others are around", () => {
+  const points = [calm, calm, severe];
+  const grid = buildHeatGrid(points, REACH_MILES);
+  const nearestTo = ({ lat, lon }: Point) => grid.nearestPoints[cellAt(grid, lat, lon)];
+
+  expect(nearestTo(severe)).toBe(2);
+  expect(nearestTo(calm)).toBe(0);
+});
+
+test("a place on the map finds its cell, or none outside the grid", () => {
+  const grid = buildHeatGrid([calm, severe], REACH_MILES);
+  expect(cellAtPlace(grid, toMercator([severe.lon, severe.lat]))).toBe(cellAt(grid, severe.lat, severe.lon));
+  expect(cellAtPlace(grid, toMercator([0, 0]))).toBeUndefined();
 });
