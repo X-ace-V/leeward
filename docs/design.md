@@ -119,39 +119,81 @@ On the results page the heading shows the same letters (`Wordmark.tsx`, from `lo
 - **The answer waits for the fold to end**, at most half a second, so that a quick one does not flash.
 - **A second search** clears the old answer and its routes. The map itself stays.
 - **View transitions** (`transition.css`) move the card, the scene and the name. The form, the road card and the
-  trip summary share the name `trip`, so they are one card that changes its shape.
+  trip summary share the name `trip`, so they are one card that changes its shape. The summary has no frame, so
+  the card loses its shadow on the way.
 - **The lettering leaves the trailer.** A wordmark lies hidden behind the truck, exactly where the name is drawn.
   It shares the name `name` with the heading of the results page, so the browser glides one into the other.
 
+## The results page
+
+The list of routes is a race. Every route is a straight road with a truck, and all roads share one scale of
+time with the slider below them. So the trucks always stand in one column above the slider's handle, and a
+faster route is a shorter road. The map shows the same trucks on the real roads at the same moment.
+
+### The clock (`playClock.ts`)
+
+- **One clock** tells the hour of the trip to the lanes, the slider and the map. It works outside React, because
+  it changes in every frame. Canvases paint straight from it. React follows only texts (`useClock.ts`).
+- **It plays once by itself** when the map is ready, in 13 seconds for any trip. It does not when the driver was
+  faster, no route is safe, or the driver asked their device for less motion.
+- **Without motion,** playing moves on by whole hours, and rain, snow and wind stand still.
+- **While it plays, the words move in steps** of 5, 15, 30 or 60 minutes, so that they can be read
+  (`readableTime.ts`). The arrow keys use the same steps.
+- **When no route is safe,** the trucks stay parked and playing moves only the weather.
+
+### The lanes (`frontend/src/race`)
+
+| File | Job |
+|---|---|
+| `Race.tsx` | Puts the lanes, the slider, the play button and the table of weather checks together |
+| `Lane.tsx`, `lanePainter.ts`, `laneWeather.ts` | One route: its words, its road with the truck, and the weather above it |
+| `timeTrack.ts` | Where each hour lies on the roads and on the slider |
+| `TimeSlider.tsx`, `PlayControl.tsx` | The time, by hand or by itself |
+| `raceWords.ts`, `readableTime.ts` | What the lanes and the clock say at each moment |
+| `CheckpointTable.tsx` | Every weather check on the chosen route, in text |
+
+- **What a lane says:** at rest the risk of the whole route, on the way the weather at the truck, and after the
+  arrival who came first and how much later the others were. It counts whole minutes, like the durations on the
+  page, so two routes with the same duration are tied.
+- **The slider** gives most of its width to the drive. The hours from the last arrival to hour 48 share a short
+  dotted tail. A drive of over 48 hours has no tail, and the clock says when the weather on the map ends.
+- **Lanes are radio buttons.** The name of each holds everything that stays true about its route. The canvases
+  are hidden from screen readers, and only the arrival of all trucks is announced.
+- **On a phone** the play button lies on the map, so that everything down to the slider fits on the first screen.
+
+### The trucks (`frontend/src/truck`)
+
+`truckPainter.ts` draws the same small truck on the map and in the lanes. The weather around it is that of its
+place and hour (`truckWeather.ts`): it leans in the wind, and snow stays on its roof for a while.
+`gusts.ts`, `fallingWeather.ts` and `weatherMarks.ts` draw wind, rain and snow.
+
 ## The map (`frontend/src/map`)
 
-One road, one truck, one slider. The **road** shows the risk when the truck gets there and never changes
-with the slider. The **haze** shows the risk everywhere along the routes at the slider's time.
+The **roads** show the risk when each truck gets there and never change with the time. The **haze** shows the
+risk everywhere along the routes at the time of the clock, and the marks on it show whether it is wind, rain or snow.
 
 | File | Job |
 |---|---|
 | `TripMap.tsx`, `useMap.ts` | The map, and what it shows for a trip and a chosen route |
+| `liveTrip.ts`, `overlay.ts`, `camera.ts` | Everything that follows the clock, on a canvas over the map |
+| `convoy.ts`, `arrivalRings.ts` | Trucks that share a road, and the ring that opens at each arrival |
 | `calmStyle.ts` | Keeps only water, borders, cities and faint main roads of the base map |
-| `drive.ts` | Where the truck is at each hour, which checkpoint speaks for each mile, which forecast hour the haze shows |
+| `drive.ts` | Where a truck is at each hour, and which checkpoint speaks for each mile |
 | `road.ts`, `geometry.ts` | Places and miles along the drawn line |
-| `tripLayers.ts`, `roadLayers.ts`, `labelLayers.ts`, `tripGeoJson.ts` | The layers and their data |
-| `checkpointDots.ts` | From which zoom each checkpoint's dot has room |
-| `labels.ts`, `boxes.ts`, `placeLabels.ts` | Free places for the city names and the route tags |
-| `Haze.tsx`, `heatGrid.ts`, `heatImage.ts`, `heatLayer.ts` | The haze |
-| `Truck.tsx`, `useGlide.ts` | The truck, and smooth steps from one time to the next |
-| `TimeCard.tsx`, `TimeSlider.tsx`, `RiskLegend.tsx`, `RoadSample.tsx` | The card with the slider |
+| `tripLayers.ts`, `roadLayers.ts`, `labelLayers.ts`, `tripGeoJson.ts`, `roundImage.ts` | The layers and their data |
+| `labels.ts`, `boxes.ts`, `placeLabels.ts` | Free places for the names of the two cities |
+| `heatGrid.ts`, `heatImage.ts`, `heatLayer.ts` | The haze |
+| `landWeather.ts`, `weatherSpots.ts`, `keepOut.ts`, `mapNames.ts` | The weather on the haze, away from roads and names |
 | `usePointedCheckpoint.ts`, `CheckpointPopup.tsx` | The weather at the road under the pointer |
 
 - **Colors** are in `risk.ts` only. Width, and dashes for No Travel, repeat what the color says.
-- **Stretches** end halfway between checkpoints, as in the miles by risk, so the map and the list agree.
-- **Road and haze agree at the truck:** at rest, the haze shows exactly one hour of the forecast, the first
-  full hour at or after the slider's time, which is the backend's rule. It blends only while it moves on
-  to another hour.
+- **Stretches** end halfway between checkpoints, as in the miles by risk, so the map and the lanes agree.
+- **Road and haze agree at the truck:** at rest, the haze shows the forecast that the backend uses, the first full
+  hour at or after the time. It blends only between two full hours.
 - **Miles on the line:** the server thins the line, which shortens winding parts more than straight ones
   (up to 7 miles off on a coast-to-coast trip). So miles are pinned to the checkpoints.
-- **Labels** are placed by our own code after each zoom, because the map library does not know the truck.
-  A tag without a free place is left out. Tags only repeat the list of routes, which works by keyboard.
-- **The checkpoint table** says in text everything that the road shows.
+- **Trucks in the same place** go side by side behind the chosen one, which always keeps its place.
+- **Labels** are placed by our own code after each zoom, because the map library does not know the trucks.
 
 ## API
 

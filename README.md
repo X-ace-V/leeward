@@ -7,13 +7,15 @@ Helps a truck driver pick the safest route, based on weather, load weight and tr
 1. **Answer four questions:** where from, where to, when you are leaving, and how heavy your load is.
    Pick each place from the list that appears as you type. You can also choose to check the weather
    every 5, 10, 25 or 50 miles.
-2. **Press "Find safest route".** The answer names the route to take, when you arrive, the worst weather
-   on the way and why this route won. If every route is too dangerous, it says not to drive.
-3. **Compare the routes.** They are listed best first. Choose one to see it on the map.
-4. **Look at the road on the map.** Its color and width show the weather risk when your truck gets
-   there. Point at the road or tap it for the time, wind, rain and snow.
-5. **Move the slider** to drive the truck along the road. The haze shows the weather along all routes at
-   that time, up to 48 hours after you leave.
+2. **Press "Find safest route".** The answer names the route to take and why it won. If every route is too
+   dangerous, it says not to drive.
+3. **Watch the trucks.** Each route has a truck, and all leave at the same time, in the list and on the map. You
+   see which one arrives first and what weather each one drives through. A shorter road in the list is a faster
+   route. Its colors show the weather risk when your truck gets there.
+4. **Choose a route** in the list or on the map to follow its truck. Point at its road or tap it for the time,
+   wind, rain and snow. "Weather every 25 miles" lists the same as text.
+5. **Move the slider** to stop the trucks at any time, or press play to go on. The haze on the map shows the
+   weather along all routes at that time, up to 48 hours after you leave.
 6. **Press "Edit"** next to your trip to change an answer and search again.
 
 ## How it picks a route
