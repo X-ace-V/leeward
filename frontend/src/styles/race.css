@@ -1,0 +1,89 @@
+.race {
+  /* From the edge of the panel to the middle of the towns, so that the roads and the slider line up. */
+  --track-inset: 5px;
+  --lane-height: 92px;
+
+  position: relative;
+  padding: 0.375rem var(--panel-padding) 2rem;
+  /* The canvases of the lanes are a little wider than a phone. */
+  overflow-x: clip;
+}
+
+.race fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.lane {
+  position: relative;
+  display: block;
+  height: var(--lane-height);
+  font-size: 0.9375rem;
+  line-height: 24px;
+  cursor: pointer;
+}
+
+.lane-top,
+.lane-bottom {
+  display: flex;
+  gap: 0.5rem;
+  align-items: baseline;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.lane strong {
+  font-size: 1.0625rem;
+  font-weight: 500;
+}
+
+.lane .arrival {
+  margin-left: auto;
+}
+
+.lane strong,
+.lane .arrival,
+.lane .progress + span {
+  color: var(--text-quiet);
+}
+
+.lane:hover strong,
+.lane.is-chosen strong,
+.lane.is-chosen .arrival,
+.lane .arrival.is-past {
+  color: var(--text);
+}
+
+.lane.is-chosen strong,
+.lane .arrival.is-past {
+  font-weight: 600;
+}
+
+/* Wider than the lane, so that a truck can stand at either end. The sizes match lanePainter.ts. */
+.lane canvas {
+  display: block;
+  width: calc(100% + 48px);
+  height: 42px;
+  margin: -2px 0 0 -24px;
+}
+
+.lane-bottom {
+  justify-content: space-between;
+  font-size: 0.875rem;
+  line-height: 20px;
+}
+
+.lane .progress {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.lane:has(:focus-visible)::before {
+  content: "";
+  position: absolute;
+  inset: -0.25rem -0.625rem 0.75rem;
+  border: 2px solid var(--text);
+  border-radius: 1rem;
+}

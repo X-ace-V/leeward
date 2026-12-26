@@ -8,6 +8,7 @@ import "./styles/search.css";
 import "./styles/landing.css";
 import "./styles/scene.css";
 import "./styles/results.css";
+import "./styles/race.css";
 import "./styles/map.css";
 import "./styles/transition.css";
 
