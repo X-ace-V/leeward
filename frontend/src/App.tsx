@@ -4,13 +4,12 @@ import { flushSync } from "react-dom";
 import { planTrip, type Trip, type TripRequest } from "./api";
 import { MapBoundary } from "./map/MapBoundary";
 import { createTripClock } from "./playClock";
+import { Race } from "./race/Race";
 import { RoadCard } from "./RoadCard";
 import { Scene } from "./scene/Scene";
 import { SearchStatus } from "./SearchStatus";
-import { TemporaryTimeControl } from "./TemporaryTimeControl";
 import { TripAnswer } from "./TripAnswer";
 import { TripForm } from "./TripForm";
-import { TripRoutes } from "./TripRoutes";
 import { TripSummary } from "./TripSummary";
 import { withViewTransition } from "./viewTransition";
 import { Wordmark } from "./Wordmark";
@@ -116,9 +115,6 @@ export function App() {
             </p>
           )}
           {trip && <TripAnswer trip={trip} />}
-          {trip && clock && (
-            <TemporaryTimeControl clock={clock} departure={trip.routes[0]!.checkpoints[0]!.eta} />
-          )}
         </div>
         {!isLanding && (
           <div className="trip-map">
@@ -137,9 +133,11 @@ export function App() {
             </MapBoundary>
           </div>
         )}
-        {trip && (
-          <TripRoutes
-            routes={trip.routes}
+        {search.status === "answered" && clock && (
+          <Race
+            trip={search.trip}
+            spacingMiles={search.request.spacing_miles}
+            clock={clock}
             selectedIndex={selectedIndex}
             onSelect={setSelectedIndex}
           />
