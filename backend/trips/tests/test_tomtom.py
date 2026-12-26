@@ -100,6 +100,7 @@ class FetchRoutesTests(TomTomTestCase):
             "vehicleWeight": 29_484,  # 65,000 lb
             "departAt": "2026-12-28T14:00:00+00:00",
             "traffic": "true",
+            "avoid": "borderCrossings",
             "maxAlternatives": 2,
             "extendedRouteRepresentation": ["distance", "travelTime"],
         })

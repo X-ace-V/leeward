@@ -38,6 +38,7 @@ Only `tomtom.py` and `weather.py` use the network. Tests replace their HTTP call
   middle of each route found (reaching 5% of the trip's miles, at most 45, each way). TomTom may
   still cross a square when no other road is practical. We leave out such a route, or one that takes over
   twice the first route's time, and show fewer than three.
+- **Borders:** every request asks TomTom to avoid border crossings. It still crosses when the trip needs it.
 - **Departure** must be from now to 12 days ahead, so the trip and heatmap fit the 16-day forecast.
 - **Heatmap** hours 0 to 48 count from the first full hour at or after departure (`heatmap.start`).
   It reuses the checkpoint forecasts, so it costs no extra calls. Its points are rounded to 2 decimals

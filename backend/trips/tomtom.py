@@ -42,6 +42,7 @@ def fetch_routes(origin, destination, departure, load_lb):
         "vehicleWeight": round((load_lb + EMPTY_TRUCK_LB) * KG_PER_LB),
         "departAt": departure.isoformat(timespec="seconds"),
         "traffic": "true",
+        "avoid": "borderCrossings",  # a preference, so trips between countries still work
         "maxAlternatives": ROUTE_OPTIONS - 1,
         "extendedRouteRepresentation": ["distance", "travelTime"],
     }
