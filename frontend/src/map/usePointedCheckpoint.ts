@@ -1,0 +1,81 @@
+import type { MapLibreMap, MapMouseEvent } from "maplibre-gl";
+import { useEffect, useState } from "react";
+
+import type { Checkpoint } from "../api";
+import { checkpointAtMile, type Drive } from "./drive";
+import { pixelsPerMile } from "./geometry";
+import { nearestOnRoad } from "./road";
+import { ROUTES } from "./roadLayers";
+import { TAGS } from "./labelLayers";
+
+/** Half of a 44 pixel target for a finger. */
+const FINGER_REACH_PX = 22;
+const MOUSE_REACH_PX = 9;
+
+/**
+ * The checkpoint that speaks for the road under the pointer, also where its dot has no room.
+ * A click on another route or its tag selects that route.
+ */
+export function usePointedCheckpoint(
+  map: MapLibreMap | null,
+  drive: Drive | undefined,
+  onSelectRoute: (index: number) => void,
+): Checkpoint | null {
+  const [checkpoint, setCheckpoint] = useState<Checkpoint | null>(null);
+
+  useEffect(() => {
+    if (!map || !drive) return;
+    const reach = matchMedia("(pointer: coarse)").matches ? FINGER_REACH_PX : MOUSE_REACH_PX;
+
+    /** A tag covers the road, and the chosen road covers the others. */
+    function findTarget({ point, lngLat }: MapMouseEvent) {
+      const taggedRoute = routeNear(map!, point, 0, TAGS);
+      if (taggedRoute !== undefined) return { checkpoint: null, routeIndex: taggedRoute };
+      const { mile, milesAway } = nearestOnRoad(drive!.road, [lngLat.lng, lngLat.lat]);
+      if (milesAway * pixelsPerMile(lngLat.lat, map!.getZoom()) <= reach) {
+        return { checkpoint: checkpointAtMile(drive!, mile), routeIndex: undefined };
+      }
+      return { checkpoint: null, routeIndex: routeNear(map!, point, reach, ROUTES) };
+    }
+
+    function handleMove(event: MapMouseEvent) {
+      const target = findTarget(event);
+      setCheckpoint(target.checkpoint);
+      const isOverTrip = target.checkpoint !== null || target.routeIndex !== undefined;
+      map!.getCanvas().style.cursor = isOverTrip ? "pointer" : "";
+    }
+
+    function handleClick(event: MapMouseEvent) {
+      const target = findTarget(event);
+      setCheckpoint(target.checkpoint);
+      if (target.routeIndex !== undefined) onSelectRoute(target.routeIndex);
+    }
+
+    const handleLeave = () => setCheckpoint(null);
+    map.on("mousemove", handleMove);
+    map.on("click", handleClick);
+    map.on("mouseout", handleLeave);
+    return () => {
+      map.off("mousemove", handleMove);
+      map.off("click", handleClick);
+      map.off("mouseout", handleLeave);
+      setCheckpoint(null);
+    };
+  }, [map, drive, onSelectRoute]);
+
+  return checkpoint;
+}
+
+/** The route whose line or tag is drawn on top within reach of the pointer. */
+function routeNear(
+  map: MapLibreMap,
+  { x, y }: MapMouseEvent["point"],
+  reach: number,
+  layer: string,
+): number | undefined {
+  const box: [[number, number], [number, number]] = [
+    [x - reach, y - reach],
+    [x + reach, y + reach],
+  ];
+  return map.queryRenderedFeatures(box, { layers: [layer] })[0]?.properties.index;
+}
