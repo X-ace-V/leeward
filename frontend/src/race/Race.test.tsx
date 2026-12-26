@@ -1,0 +1,148 @@
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { useState } from "react";
+import { beforeEach, expect, test, vi } from "vitest";
+
+import type { Route, Trip } from "../api";
+import { createTripClock, type PlayClock } from "../playClock";
+import { makeStraightRoute, makeTrip } from "../testTrips";
+import { Race } from "./Race";
+
+const DEPARTURE = "2026-12-28T14:00:00Z";
+
+/** Leaves at 7:00 AM and drives half an hour from one risk to the next. */
+function makeRacer(risks: Route["worst_risk"][], changes: Partial<Route> = {}): Route {
+  const route = makeStraightRoute(risks, DEPARTURE);
+  const duration_seconds = (risks.length - 1) * 1800;
+  const distance = route.distance_miles;
+  return { ...route, duration_seconds, miles_by_risk: [distance - 25, 0, 25, 0, 0], ...changes };
+}
+
+const safe = makeRacer([0, 0, 0, 0, 0, 0, 0], { badges: ["Safest"], miles_by_risk: [150, 0, 0, 0, 0] });
+const fast = makeRacer([0, 0, 2, 0, 0], { badges: ["Fastest"] });
+const trip = makeTrip([safe, fast]);
+
+function RaceOf({ trip, clock }: { trip: Trip; clock: PlayClock }) {
+  const [selectedIndex, setSelectedIndex] = useState(0);
+  return (
+    <Race
+      trip={trip}
+      spacingMiles={25}
+      clock={clock}
+      selectedIndex={selectedIndex}
+      onSelect={setSelectedIndex}
+    />
+  );
+}
+
+function renderRace(shownTrip = trip) {
+  const clock = createTripClock(shownTrip);
+  render(<RaceOf trip={shownTrip} clock={clock} />);
+  return clock;
+}
+
+const lane = (index: number) => screen.getAllByRole("radio")[index]!.closest("label")!;
+const slider = () => screen.getByRole("slider", { name: "Time on your trip" });
+const announced = () => screen.getByRole("status").textContent;
+
+beforeEach(() => {
+  vi.stubGlobal("matchMedia", () => ({ matches: false }));
+  return () => vi.unstubAllGlobals();
+});
+
+test("a lane says everything about its route in its name", () => {
+  renderRace();
+  expect(screen.getAllByRole("radio").map((radio) => radio.getAttribute("aria-label"))).toEqual([
+    "Route 1, Safest, Arrive 10:00 AM, 3 h, Low risk for all 150 miles",
+    "Route 2, Fastest, Arrive 9:00 AM, 2 h, High risk for 25 of 100 miles",
+  ]);
+});
+
+test("lanes tell the whole route at rest, then the weather, then who came first", () => {
+  const clock = renderRace();
+  expect(lane(1)).toHaveTextContent("High risk for 25 of 100 miles");
+  expect(screen.getByText("Leave")).toBeInTheDocument();
+
+  act(() => clock.setHour(1));
+  expect(lane(0)).toHaveTextContent("Calm");
+  expect(lane(1)).toHaveTextContent("High risk, wind 12 mph");
+  expect(lane(1)).toHaveTextContent("Arrive 9:00 AM");
+
+  act(() => clock.setHour(2.5));
+  expect(lane(1)).toHaveTextContent("Arrived 9:00 AM");
+  expect(lane(1)).toHaveTextContent("First to arrive");
+  expect(announced()).toBe("");
+
+  act(() => clock.setHour(3));
+  expect(lane(0)).toHaveTextContent("Low risk for all 150 miles");
+  expect(announced()).toBe("All arrived");
+  expect(screen.getByRole("button", { name: "Play again" })).toBeInTheDocument();
+
+  act(() => clock.setHour(4));
+  expect(screen.getByText("After your trip")).toBeInTheDocument();
+  expect(announced()).toBe("");
+});
+
+test("the slider moves the time and tells what happens on the chosen route", async () => {
+  const clock = renderRace();
+  await userEvent.click(screen.getAllByRole("radio")[1]!);
+  slider().focus();
+  fireEvent.change(slider(), { target: { value: "0.82" } });
+  expect(clock.getState()).toMatchObject({ hour: 3, status: "paused" });
+
+  await userEvent.keyboard("{PageDown}{PageDown}{ArrowLeft}");
+  expect(clock.getState().hour).toBeCloseTo(3 - 9 / 12);
+  await userEvent.keyboard("{PageDown}{PageDown}{PageDown}{PageDown}{ArrowRight}{ArrowRight}");
+  expect(clock.getState().hour).toBeCloseTo(3 - 9 / 12 - 16 / 12 + 2 / 12);
+  expect(slider()).toHaveAttribute("aria-valuetext", "Mon 8:05 AM. Route 2: High risk, wind 12 mph");
+});
+
+test("choosing a lane leaves the trip playing", async () => {
+  const clock = renderRace();
+  await userEvent.click(screen.getByRole("button", { name: "Play" }));
+  const { hour } = clock.getState();
+  await userEvent.click(lane(1));
+
+  expect(screen.getAllByRole("radio")[1]).toBeChecked();
+  expect(clock.getState().status).toBe("playing");
+  expect(clock.getState().hour).toBeGreaterThanOrEqual(hour);
+  await userEvent.click(screen.getByRole("button", { name: "Pause" }));
+  expect(clock.getState().status).toBe("paused");
+});
+
+test("nobody arrives when no route is safe", () => {
+  const clock = renderRace(makeTrip([makeRacer([0, 4, 0], { miles_by_risk: [25, 0, 0, 0, 25] })], { can_travel: false }));
+  expect(screen.getByRole("radio")).toHaveAccessibleName("Route 1, 1 h, No Travel risk for 25 of 50 miles");
+  for (const hour of [0, 0.5, 1]) {
+    act(() => clock.setHour(hour));
+    expect(lane(0)).toHaveTextContent("Route 1No Travel risk for 25 of 50 miles1 h");
+    expect(screen.getByText("Stay parked")).toBeInTheDocument();
+    expect(announced()).toBe("");
+  }
+});
+
+test("a single route simply arrives", () => {
+  const clock = renderRace(makeTrip([safe]));
+  act(() => clock.setHour(3));
+  expect(announced()).toBe("Arrived");
+});
+
+test("says where the forecast ends on a drive that takes longer", () => {
+  const risks = Array<0>(101).fill(0);
+  const clock = renderRace(makeTrip([makeRacer(risks)]));
+  expect(screen.queryByText("48 h")).not.toBeInTheDocument();
+  act(() => clock.setHour(49));
+  expect(screen.getByText("Weather on the map ends at 48 hours")).toBeInTheDocument();
+});
+
+test("the weather checks follow the chosen route and start closed", async () => {
+  renderRace();
+  await userEvent.click(lane(1));
+  const summary = screen.getByText("Weather every 25 miles");
+  expect(summary.closest("details")).not.toHaveAttribute("open");
+  await userEvent.click(summary);
+
+  const table = screen.getByRole("table", { name: "Route 2" });
+  const [, , , check] = within(table).getAllByRole("row");
+  expect(check).toHaveTextContent("50Mon 8:00 AMHighWind 12 mph, no rain, no snow");
+});
