@@ -1,0 +1,81 @@
+export type Place = { name: string; lat: number; lon: number };
+
+export type SpacingMiles = 10 | 25 | 50;
+
+export type TripRequest = {
+  origin: Place;
+  destination: Place;
+  departure: string;
+  load_lb: number;
+  spacing_miles: SpacingMiles;
+};
+
+/** 0 Low, 1 Moderate, 2 High, 3 Severe, 4 No Travel */
+export type Risk = 0 | 1 | 2 | 3 | 4;
+
+export type Checkpoint = {
+  lat: number;
+  lon: number;
+  mile: number;
+  eta: string;
+  risk: Risk;
+  wind_mph: number;
+  rain_in_hr: number;
+  snow_in_hr: number;
+};
+
+export type Route = {
+  distance_miles: number;
+  duration_seconds: number;
+  arrival: string;
+  worst_risk: Risk;
+  average_risk: number;
+  /** Miles at each risk level, indexed by Risk. */
+  miles_by_risk: [number, number, number, number, number];
+  points: [lat: number, lon: number][];
+  checkpoints: Checkpoint[];
+};
+
+export type Heatmap = {
+  start: string;
+  /** Each point has one risk per hour, from hour 0 to hour 48. */
+  points: { lat: number; lon: number; risks: Risk[] }[];
+};
+
+export type Trip = {
+  can_travel: boolean;
+  /** Best route first. */
+  routes: Route[];
+  heatmap: Heatmap;
+};
+
+const FALLBACK_ERROR = "Something went wrong. Check your connection and try again.";
+
+export async function searchPlaces(query: string, signal: AbortSignal): Promise<Place[]> {
+  const params = new URLSearchParams({ q: query });
+  const { places } = await requestJson<{ places: Place[] }>(`/api/places?${params}`, { signal });
+  return places;
+}
+
+export function planTrip(request: TripRequest): Promise<Trip> {
+  return requestJson<Trip>("/api/trips", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(request),
+  });
+}
+
+async function requestJson<T>(url: string, init: RequestInit): Promise<T> {
+  let response: Response;
+  let body;
+  try {
+    response = await fetch(url, init);
+    body = await response.json();
+  } catch {
+    throw new Error(FALLBACK_ERROR);
+  }
+  if (!response.ok) {
+    throw new Error(body?.error ?? FALLBACK_ERROR);
+  }
+  return body;
+}
