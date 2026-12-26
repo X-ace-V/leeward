@@ -13,7 +13,7 @@ from trips.types import Point, TripError
 
 MAX_QUERY_LENGTH = 200
 MAX_LOAD_LB = 100_000
-SPACINGS_MILES = (10, 25, 50)
+SPACINGS_MILES = (5, 10, 25, 50)
 MAX_DAYS_AHEAD = 12
 FORM_FILLING_TIME = timedelta(minutes=5)
 
@@ -107,7 +107,7 @@ def _read_load(load_lb):
 
 def _read_spacing(miles):
     if miles not in SPACINGS_MILES:
-        raise _bad_input("Please choose a checkpoint every 10, 25 or 50 miles.")
+        raise _bad_input("Please choose a checkpoint every 5, 10, 25 or 50 miles.")
     return miles
 
 

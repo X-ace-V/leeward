@@ -138,12 +138,12 @@ class TripsTests(ViewTestCase):
         for load_lb in (None, 0, -1, 100_001, 10**400, float("nan"), True, "30000"):
             self.assert_refused("Please enter a load weight from 1 to 100,000 lb.", load_lb=load_lb)
 
-    def test_spacing_must_be_10_25_or_50(self):
-        for spacing_miles in (10, 25, 50):
+    def test_spacing_must_be_5_10_25_or_50(self):
+        for spacing_miles in (5, 10, 25, 50):
             self.assert_accepted(spacing_miles=spacing_miles)
         for spacing_miles in (None, 0, 20, True, "25", [25]):
             self.assert_refused(
-                "Please choose a checkpoint every 10, 25 or 50 miles.", spacing_miles=spacing_miles
+                "Please choose a checkpoint every 5, 10, 25 or 50 miles.", spacing_miles=spacing_miles
             )
 
     def test_service_failure_keeps_its_status(self):

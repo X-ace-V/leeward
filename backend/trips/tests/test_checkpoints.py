@@ -34,6 +34,9 @@ class PlaceCheckpointsTests(SimpleTestCase):
         self.check_miles(50.000001, 25, [0, 25, 50.000001])
         self.check_miles(49.999999, 25, [0, 25, 49.999999])
 
+    def test_five_miles_is_the_smallest_spacing(self):
+        self.check_miles(12, 5, [0, 5, 10, 12])
+
     def test_route_shorter_than_spacing_has_start_and_end(self):
         self.check_miles(8, 25, [0, 8])
 
