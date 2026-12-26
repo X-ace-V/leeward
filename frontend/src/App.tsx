@@ -2,10 +2,10 @@ import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState }
 import { flushSync } from "react-dom";
 
 import { planTrip, type Trip, type TripRequest } from "./api";
+import { EndlessRoad } from "./EndlessRoad";
 import { MapBoundary } from "./map/MapBoundary";
 import { createTripClock } from "./playClock";
 import { Race } from "./race/Race";
-import { RoadCard } from "./RoadCard";
 import { Scene } from "./scene/Scene";
 import { SearchStatus } from "./SearchStatus";
 import { TripAnswer } from "./TripAnswer";
@@ -100,7 +100,7 @@ export function App() {
           )}
           <SearchStatus isSearching={isSearching} />
           {search.status === "searching" && (
-            <RoadCard from={search.request.origin.name} to={search.request.destination.name} />
+            <EndlessRoad from={search.request.origin.name} to={search.request.destination.name} />
           )}
           {search.status === "answered" && !search.isEditing && (
             <TripSummary request={search.request} onEdit={() => handleEdit(search)} />

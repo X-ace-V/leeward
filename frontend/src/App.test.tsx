@@ -19,6 +19,7 @@ const trip = makeTrip([makeRoute(), makeRoute()]);
 const CHOOSE_A_PLACE = "Choose a place from the list.";
 const LOOKING = "Looking for the safest road for you.";
 
+const roadWords = () => document.querySelector(".endless-road")?.textContent;
 const submitButton = () => screen.getByRole("button", { name: "Find safest route" });
 
 async function choosePlace(label: string, name: string) {
@@ -170,8 +171,7 @@ test("shows the road between the two places while it searches, and searches once
   await userEvent.dblClick(submitButton());
 
   expect(status).toHaveTextContent(LOOKING);
-  expect(screen.getByText("Denver, CO")).toBeVisible();
-  expect(screen.getByText("Omaha, NE")).toBeVisible();
+  expect(roadWords()).toBe("Denver, CO to Omaha, NE");
   expect(screen.getByLabelText("Where from?")).not.toBeVisible();
   expect(planTrip).toHaveBeenCalledOnce();
 
@@ -272,7 +272,7 @@ test("a later search shows the road again, and an empty map instead of the old a
   await userEvent.click(submitButton());
 
   expect(screen.getByText(LOOKING)).toBeVisible();
-  expect(screen.getByText("Omaha, NE")).toBeVisible();
+  expect(roadWords()).toBe("Denver, CO to Omaha, NE");
   expect(screen.getByLabelText("Where from?")).not.toBeVisible();
   expect(screen.queryByRole("heading", { name: "Take Route 1." })).not.toBeInTheDocument();
   expect(screen.queryByRole("radio")).not.toBeInTheDocument();

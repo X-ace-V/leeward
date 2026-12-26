@@ -20,7 +20,7 @@
   animation-delay: 250ms;
 }
 
-/* The form, the road card and the summary are one card that changes its shape. What is on it does not stretch. */
+/* The form, the road and the summary are one thing that changes its shape. What is on it does not stretch. */
 ::view-transition-group(trip) {
   background: var(--surface);
   border-radius: 1.375rem;
@@ -32,9 +32,13 @@
   box-shadow: var(--shadow);
 }
 
-/* The summary has no frame, so the card loses its own on the way. */
-:root:has(.trip-summary)::view-transition-image-pair(trip) {
+/* The road has no frame, so the form loses its own on the way. */
+:root:has(.endless-road)::view-transition-image-pair(trip) {
   animation: lose-shadow 450ms both;
+}
+
+:root:has(.trip-summary)::view-transition-image-pair(trip) {
+  box-shadow: none;
 }
 
 @keyframes lose-shadow {

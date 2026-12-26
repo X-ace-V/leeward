@@ -113,13 +113,12 @@ On the results page the heading shows the same letters (`Wordmark.tsx`, from `lo
 
 `App.tsx` holds one value for the search: new, searching, answered or failed.
 
-- **The form folds into a card** (`RoadCard.tsx`) where a small truck tries three roads in turn. It claims no
-  progress, because we do not know any. The form is only hidden, so an error brings it back with every answer.
+- **The form folds into a road** (`EndlessRoad.tsx`), straight and without an end, on which small trucks drive by. It
+  claims no progress, because we do not know any. The form is only hidden, so an error brings it back with every answer.
 - **The answer waits for the fold to end**, at most half a second, so that a quick one does not flash.
 - **A second search** clears the old answer and its routes. The map itself stays.
-- **View transitions** (`transition.css`) move the card, the scene and the name. The form, the road card and the
-  trip summary share the name `trip`, so they are one card that changes its shape. The summary has no frame, so
-  the card loses its shadow on the way.
+- **View transitions** (`transition.css`) move the card, the scene and the name. The form, the road and the
+  trip summary share the name `trip`, so they are one thing that changes its shape.
 - **The lettering leaves the trailer.** A wordmark lies hidden behind the truck, exactly where the name is drawn.
   It shares the name `name` with the heading of the results page, so the browser glides one into the other.
 

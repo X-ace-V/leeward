@@ -2,139 +2,110 @@
   animation: appear 600ms;
 }
 
-.road-card {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.25rem 1rem;
-  max-width: 40rem;
-  margin: 0 auto;
-  padding: 1.25rem 1.5rem 1.125rem;
-  background: var(--surface);
-  border: 1px solid var(--line-quiet);
-  border-radius: 1.375rem;
-  box-shadow: var(--shadow);
-  font-size: 0.9375rem;
-  font-weight: 500;
+.endless-road {
+  text-align: center;
   view-transition-name: trip;
 }
 
-.road-card span {
+.endless-road p {
+  margin-top: 1.25rem;
+  font-size: 0.9375rem;
+  font-weight: 500;
   overflow-wrap: anywhere;
 }
 
-.road-card span:last-child {
-  text-align: right;
+.endless-road p span {
+  color: var(--text-quiet);
+  font-weight: 400;
 }
 
-.road-card svg {
-  grid-column: 1 / -1;
-  display: block;
-  width: 100%;
+/* The road fades at both ends, so that it seems to go on. */
+.road-view {
+  --truck-gap: 13rem;
+  --mark-gap: 3rem;
+
+  overflow: hidden;
+  padding-top: 0.5rem;
+  mask-image: linear-gradient(to right, transparent, black 18%, black 82%, transparent);
+}
+
+/* It moves on by one gap and starts again, which nobody can see as all trucks are the same. */
+.convoy {
+  display: flex;
+  width: max-content;
+  min-width: calc(100% + var(--truck-gap));
+  border-bottom: 2px solid var(--text);
+  animation: drive-on 4.5s linear infinite;
+}
+
+.convoy svg {
+  flex: none;
+  width: 5rem;
+  margin-right: calc(var(--truck-gap) - 5rem);
   overflow: visible;
 }
 
-.road,
-.trail {
-  fill: none;
-  stroke-width: 2;
-  stroke-linecap: round;
-}
-
-/* Dots of the same size on a narrow card. */
-.road {
-  stroke: var(--line);
-  stroke-dasharray: 0.1 7;
-  vector-effect: non-scaling-stroke;
-}
-
-.town {
-  fill: var(--surface);
-  stroke: var(--text);
-  stroke-width: 2;
-}
-
-.trail {
-  stroke: var(--text);
-  stroke-dasharray: 100;
-  /* The line ends where the truck is. */
-  stroke-dashoffset: 92;
-}
-
-.small-truck {
-  offset-distance: 8%;
-  fill: var(--text);
+/* The marks run the other way, as if we drove along. */
+.lane-marks {
+  width: calc(100% + var(--mark-gap));
+  height: 2px;
+  margin-top: 0.625rem;
+  background: repeating-linear-gradient(to right, var(--line) 0 1.25rem, transparent 1.25rem var(--mark-gap));
+  animation: pass-by 450ms linear infinite;
 }
 
 .truck-body {
   fill: var(--surface);
   stroke: var(--text);
   stroke-linejoin: round;
+  animation: nod 700ms ease-in-out infinite alternate;
+}
+
+.truck-window {
+  fill: var(--text);
+  stroke: none;
 }
 
 .truck-wheels {
+  fill: var(--text);
   stroke: var(--surface);
 }
 
-/* One truck on each road. They take turns of 3 seconds, and each fades while the next sets off. */
-.attempt {
-  animation: take-turn 9s infinite both;
+.truck-hub {
+  fill: var(--surface);
+  animation: roll 600ms linear infinite;
 }
 
-.trail {
-  animation: draw-trail 9s cubic-bezier(0.4, 0.1, 0.6, 0.9) infinite both;
-}
-
-.small-truck {
-  animation: drive 9s cubic-bezier(0.4, 0.1, 0.6, 0.9) infinite both;
-}
-
-.attempt:nth-of-type(2),
-.attempt:nth-of-type(2) > * {
-  animation-delay: 3s;
-}
-
-.attempt:nth-of-type(3),
-.attempt:nth-of-type(3) > * {
-  animation-delay: 6s;
-}
-
-@keyframes take-turn {
-  0%,
-  36%,
-  100% {
-    opacity: 0;
-  }
-
-  3%,
-  29% {
-    opacity: 1;
+@keyframes drive-on {
+  from {
+    transform: translateX(calc(-1 * var(--truck-gap)));
   }
 }
 
-@keyframes drive {
-  33%,
-  100% {
-    offset-distance: 90%;
+@keyframes pass-by {
+  to {
+    transform: translateX(calc(-1 * var(--mark-gap)));
   }
 }
 
-@keyframes draw-trail {
-  33%,
-  100% {
-    stroke-dashoffset: 10;
+@keyframes nod {
+  to {
+    transform: translateY(0.5px);
+  }
+}
+
+@keyframes roll {
+  to {
+    transform: rotate(1turn);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .later-words,
-  .attempt,
-  .trail,
-  .small-truck {
+  .convoy,
+  .lane-marks,
+  .truck-body,
+  .truck-hub {
     animation: none;
-  }
-
-  /* One truck, parked at the start. */
-  .attempt:not(:first-of-type) {
-    display: none;
   }
 }
