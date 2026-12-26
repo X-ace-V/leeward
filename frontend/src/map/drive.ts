@@ -65,11 +65,10 @@ export function hourAtMile({ hours, miles }: Drive, mile: number): number {
   return interpolate(mile, miles, hours);
 }
 
-/**
- * Which of the heat map's hours to show. The server gives each checkpoint the forecast for the
- * first full hour at or after its ETA, so the haze does the same.
- */
+export const headsWest = ({ road: { points } }: Drive) => points.at(-1)![0] < points[0]![0];
+
+/** The hour of the forecast at an hour of the drive. Most often it lies between two full hours. */
 export function forecastHour(departure: string, forecastStart: string, hour: number): number {
   const time = Date.parse(departure) + hour * HOUR_MS;
-  return Math.max(0, Math.ceil((time - Date.parse(forecastStart)) / HOUR_MS));
+  return Math.max(0, (time - Date.parse(forecastStart)) / HOUR_MS);
 }

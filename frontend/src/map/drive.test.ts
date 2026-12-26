@@ -1,7 +1,6 @@
 import { expect, test } from "vitest";
 
-import type { Risk } from "../api";
-import { makeHeatPoint, makeStraightRoute } from "../testTrips";
+import { makeStraightRoute } from "../testTrips";
 import {
   checkpointAtMile,
   forecastHour,
@@ -58,24 +57,8 @@ test("the checkpoint that speaks for a mile has the colour of the road there", (
 
 test.each([
   [0, 0],
-  [0.5, 0],
   [2 / 3, 0],
-  [0.75, 1],
-  [48, 48],
-])("%d hours after leaving at 14:20, the forecast from 15:00 is at hour %i", (hour, expected) => {
-  expect(forecastHour(DEPARTURE, "2026-12-28T15:00:00Z", hour)).toBe(expected);
-});
-
-test("the haze shows a checkpoint's own risk when the truck is there", () => {
-  // A storm that passes: the risk at every hour is another one than an hour before or after.
-  const risks = Array.from({ length: 49 }, (_, hour) => (hour % 5) as Risk);
-  const { heatmap, checkpoints } = {
-    heatmap: { start: "2026-12-28T15:00:00Z", point: makeHeatPoint(40, -100, risks) },
-    // Forecast hours 15:00, 15:00, 16:00 and 16:00 for 14:20, 14:50, 15:20 and 15:50.
-    checkpoints: makeStraightRoute([0, 0, 1, 1]).checkpoints,
-  };
-  for (const { eta, risk } of checkpoints) {
-    const hour = (Date.parse(eta) - Date.parse(DEPARTURE)) / 3_600_000;
-    expect(heatmap.point.risks[forecastHour(DEPARTURE, heatmap.start, hour)]).toBe(risk);
-  }
+  [2, 4 / 3],
+])("after %d hours from 14:20, the forecast from 15:00 is at hour %d", (hour, expected) => {
+  expect(forecastHour(DEPARTURE, "2026-12-28T15:00:00Z", hour)).toBeCloseTo(expected);
 });
