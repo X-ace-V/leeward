@@ -68,6 +68,7 @@
 .truck-body {
   fill: var(--surface);
   stroke: var(--text);
+  stroke-linejoin: round;
 }
 
 .truck-wheels {
