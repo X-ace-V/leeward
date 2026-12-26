@@ -1,12 +1,10 @@
 import type { Feature, FeatureCollection, LineString, Point } from "geojson";
 
 import type { Risk, Route } from "../api";
-import { routeName } from "../wording";
-import type { Side } from "./boxes";
 import { placeDots } from "./checkpointDots";
 import type { Drive } from "./drive";
 import type { LonLat } from "./geometry";
-import type { CityLabel, TagLabel } from "./placeLabels";
+import type { CityLabel } from "./placeLabels";
 import { roadBetween } from "./road";
 
 // GeoJSON and MapLibre put longitude first; the API puts latitude first.
@@ -18,17 +16,6 @@ export function routeLines(routes: Route[]): FeatureCollection<LineString, { ind
         points.map(([lat, lon]) => [lon, lat]),
         { index },
       ),
-    ),
-  );
-}
-
-export function routeTags(
-  tags: TagLabel[],
-  routes: Route[],
-): FeatureCollection<Point, { index: number; name: string; worstRisk: Risk; side: Side }> {
-  return collect(
-    tags.map(({ position, index, side }) =>
-      dot(position, { index, name: routeName(index), worstRisk: routes[index]!.worst_risk, side }),
     ),
   );
 }

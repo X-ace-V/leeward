@@ -7,7 +7,7 @@ import { planDrive } from "./drive";
 import { createLabelPlacer } from "./placeLabels";
 import { TimeCard } from "./TimeCard";
 import { tripBounds } from "./tripGeoJson";
-import { showDrive, showLabels, showTrip } from "./tripLayers";
+import { showCityNames, showDrive, showTrip } from "./tripLayers";
 import { useMap } from "./useMap";
 import { usePointedCheckpoint } from "./usePointedCheckpoint";
 
@@ -58,16 +58,13 @@ export default function TripMap({
   );
   useEffect(() => {
     if (!map) return;
-    const update = () => {
-      const labels = placeLabels?.(selectedIndex, card.current!.offsetHeight + SPACE_BELOW_CARD);
-      showLabels(map, trip?.routes ?? [], labels ?? { cities: [], tags: [] });
-    };
+    const update = () => showCityNames(map, placeLabels?.(selectedIndex) ?? []);
     update();
     map.on("zoomend", update);
     return () => {
       map.off("zoomend", update);
     };
-  }, [map, trip, placeLabels, selectedIndex]);
+  }, [map, placeLabels, selectedIndex]);
 
   return (
     <>

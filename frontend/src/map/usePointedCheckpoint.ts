@@ -6,15 +6,14 @@ import { checkpointAtMile, type Drive } from "./drive";
 import { pixelsPerMile } from "./geometry";
 import { nearestOnRoad } from "./road";
 import { ROUTES } from "./roadLayers";
-import { TAGS } from "./labelLayers";
 
 /** Half of a 44 pixel target for a finger. */
 const FINGER_REACH_PX = 22;
 const MOUSE_REACH_PX = 9;
 
 /**
- * The checkpoint that speaks for the road under the pointer, also where its dot has no room.
- * A click on another route or its tag selects that route.
+ * The checkpoint that speaks for the chosen road under the pointer. A click on another route selects
+ * that route.
  */
 export function usePointedCheckpoint(
   map: MapLibreMap | null,
@@ -27,15 +26,13 @@ export function usePointedCheckpoint(
     if (!map || !drive) return;
     const reach = matchMedia("(pointer: coarse)").matches ? FINGER_REACH_PX : MOUSE_REACH_PX;
 
-    /** A tag covers the road, and the chosen road covers the others. */
+    /** The chosen road covers the others. */
     function findTarget({ point, lngLat }: MapMouseEvent) {
-      const taggedRoute = routeNear(map!, point, 0, TAGS);
-      if (taggedRoute !== undefined) return { checkpoint: null, routeIndex: taggedRoute };
       const { mile, milesAway } = nearestOnRoad(drive!.road, [lngLat.lng, lngLat.lat]);
       if (milesAway * pixelsPerMile(lngLat.lat, map!.getZoom()) <= reach) {
         return { checkpoint: checkpointAtMile(drive!, mile), routeIndex: undefined };
       }
-      return { checkpoint: null, routeIndex: routeNear(map!, point, reach, ROUTES) };
+      return { checkpoint: null, routeIndex: routeNear(map!, point, reach) };
     }
 
     function handleMove(event: MapMouseEvent) {
@@ -66,16 +63,15 @@ export function usePointedCheckpoint(
   return checkpoint;
 }
 
-/** The route whose line or tag is drawn on top within reach of the pointer. */
+/** The route whose line is drawn on top within reach of the pointer. */
 function routeNear(
   map: MapLibreMap,
   { x, y }: MapMouseEvent["point"],
   reach: number,
-  layer: string,
 ): number | undefined {
   const box: [[number, number], [number, number]] = [
     [x - reach, y - reach],
     [x + reach, y + reach],
   ];
-  return map.queryRenderedFeatures(box, { layers: [layer] })[0]?.properties.index;
+  return map.queryRenderedFeatures(box, { layers: [ROUTES] })[0]?.properties.index;
 }

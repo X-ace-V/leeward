@@ -146,14 +146,13 @@ test("before a trip, it is a plain map", () => {
   expect(fakeMap.setLayoutProperty).toHaveBeenLastCalledWith("heat", "visibility", "none");
 });
 
-test("draws and fits the trip, and names its cities and the other route", () => {
+test("draws and fits the trip, and names its cities", () => {
   render(tripMap());
   emit("style.load");
 
   expect(latestData("routes").features).toHaveLength(2);
   expect(latestData("road").features.map(({ properties }: Feature) => properties!.risk)).toEqual([2, 0]);
   expect(namesOn("trip-cities")).toEqual(["Denver", "Omaha"]);
-  expect(namesOn("route-tags")).toEqual(["Route 2"]);
   expect(fakeMap.fitBounds).toHaveBeenCalledOnce();
 });
 
@@ -188,7 +187,6 @@ test("another selection keeps the map, its position and the time", () => {
   rerender(tripMap(1));
 
   expect(latestData("road").features.map(({ properties }: Feature) => properties!.risk)).toEqual([0]);
-  expect(namesOn("route-tags")).toEqual(["Route 1"]);
   expect(slider()).toHaveValue("12");
   expect(createMap).toHaveBeenCalledOnce();
   expect(fakeMap.fitBounds).toHaveBeenCalledOnce();
@@ -214,16 +212,6 @@ test("pointing at the road shows its checkpoint, not the route under it", () => 
   expect(onSelectRoute).not.toHaveBeenCalled();
 
   rerender(tripMap(1));
-  expect(screen.queryByText(/^Mile/)).not.toBeInTheDocument();
-});
-
-test("a tag above the road selects its route", () => {
-  render(tripMap());
-  emit("style.load");
-  putUnderPointer({ "route-tags": 1 });
-  emit("click", ON_ROAD);
-
-  expect(onSelectRoute).toHaveBeenCalledExactlyOnceWith(1);
   expect(screen.queryByText(/^Mile/)).not.toBeInTheDocument();
 });
 

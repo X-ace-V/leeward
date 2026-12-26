@@ -1,11 +1,11 @@
 import type { GeoJSONSource, Map as MapLibreMap } from "maplibre-gl";
 
-import type { Route, Trip } from "../api";
+import type { Trip } from "../api";
 import { NAMED_BY_TRIP } from "./calmStyle";
 import type { Drive } from "./drive";
 import { addHeatLayer, setHeatVisible } from "./heatLayer";
-import { addLabelLayers, CITIES, TAGS } from "./labelLayers";
-import type { CityLabel, TagLabel } from "./placeLabels";
+import { addLabelLayers, CITIES } from "./labelLayers";
+import type { CityLabel } from "./placeLabels";
 import { addRoadLayers, DOTS, ROAD, ROUTES } from "./roadLayers";
 import {
   checkpointDots,
@@ -13,13 +13,12 @@ import {
   collect,
   roadStretches,
   routeLines,
-  routeTags,
 } from "./tripGeoJson";
 
 /** Adds the trip's layers, empty until they are given something to show. */
 export function addTripLayers(map: MapLibreMap) {
   addHeatLayer(map);
-  for (const id of [ROUTES, ROAD, DOTS, TAGS, CITIES]) {
+  for (const id of [ROUTES, ROAD, DOTS, CITIES]) {
     map.addSource(id, { type: "geojson", data: collect([]) });
   }
   addRoadLayers(map);
@@ -38,17 +37,12 @@ export function showDrive(map: MapLibreMap, drive: Drive | undefined) {
   source(map, DOTS).setData(drive ? checkpointDots(drive) : collect([]));
 }
 
-export function showLabels(
-  map: MapLibreMap,
-  routes: Route[],
-  { cities, tags }: { cities: CityLabel[]; tags: TagLabel[] },
-) {
+export function showCityNames(map: MapLibreMap, cities: CityLabel[]) {
   map.setGlobalStateProperty(
     NAMED_BY_TRIP,
     cities.map(({ name }) => name),
   );
   source(map, CITIES).setData(cityNames(cities));
-  source(map, TAGS).setData(routeTags(tags, routes));
 }
 
 function source(map: MapLibreMap, id: string): GeoJSONSource {
