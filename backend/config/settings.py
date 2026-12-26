@@ -8,8 +8,7 @@ load_dotenv(BASE_DIR.parent / ".env")
 
 SECRET_KEY = os.environ["DJANGO_SECRET_KEY"]
 DEBUG = os.environ.get("DJANGO_DEBUG", "false").lower() == "true"
-# Render sets this to the site's address. Empty anywhere else, where DEBUG allows localhost.
-ALLOWED_HOSTS = [host for host in [os.environ.get("RENDER_EXTERNAL_HOSTNAME")] if host]
+ALLOWED_HOSTS = [".vercel.app", "localhost", "127.0.0.1"]
 TOMTOM_API_KEY = os.environ.get("TOMTOM_API_KEY", "")
 
 INSTALLED_APPS = ["trips"]
@@ -30,7 +29,7 @@ WHITENOISE_IMMUTABLE_FILE_TEST = r"^/assets/"  # Vite puts a content hash in the
 
 SILENCED_SYSTEM_CHECKS = [
     "security.W003",  # CSRF protects cookies and logins, and there are none
-    "security.W004",  # Render serves the site over HTTPS and redirects HTTP itself,
+    "security.W004",  # Vercel serves the site over HTTPS and redirects HTTP itself,
     "security.W008",  # so Django does neither HSTS nor redirects
 ]
 
