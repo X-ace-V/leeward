@@ -1,21 +1,15 @@
 import { TRUCK_ICON } from "./truckIcon";
 
-/** One more than fits on the widest page, as one always drives in while another drives out. */
-const TRUCKS = 7;
 const HUB = { radius: 0.62, offCentre: 1.35 };
 
 type EndlessRoadProps = { from: string; to: string };
 
-/** Takes the place of the form during a search: trucks on a straight road without an end. */
+/** Takes the place of the form during a search: a truck on a straight road without an end. */
 export function EndlessRoad({ from, to }: EndlessRoadProps) {
   return (
     <div className="endless-road">
       <div className="road-view" aria-hidden="true">
-        <div className="convoy">
-          {Array.from({ length: TRUCKS }, (_, index) => (
-            <SmallTruck key={index} />
-          ))}
-        </div>
+        <SmallTruck />
         <div className="lane-marks" />
       </div>
       <p>

@@ -21,7 +21,6 @@
 
 /* The road fades at both ends, so that it seems to go on. */
 .road-view {
-  --truck-gap: 13rem;
   --mark-gap: 3rem;
 
   overflow: hidden;
@@ -29,28 +28,20 @@
   mask-image: linear-gradient(to right, transparent, black 18%, black 82%, transparent);
 }
 
-/* It moves on by one gap and starts again, which nobody can see as all trucks are the same. */
-.convoy {
-  display: flex;
-  width: max-content;
-  min-width: calc(100% + var(--truck-gap));
-  border-bottom: 2px solid var(--text);
-  animation: drive-on 4.5s linear infinite;
-}
-
-.convoy svg {
-  flex: none;
-  width: 5rem;
-  margin-right: calc(var(--truck-gap) - 5rem);
+.road-view svg {
+  display: block;
+  width: 6rem;
+  margin: 0 auto;
   overflow: visible;
 }
 
-/* The marks run the other way, as if we drove along. */
+/* The truck stays in the middle, and the marks run past it. */
 .lane-marks {
   width: calc(100% + var(--mark-gap));
-  height: 2px;
-  margin-top: 0.625rem;
-  background: repeating-linear-gradient(to right, var(--line) 0 1.25rem, transparent 1.25rem var(--mark-gap));
+  height: calc(0.75rem + 2px);
+  border-top: 2px solid var(--text);
+  background: repeating-linear-gradient(to right, var(--line) 0 1.25rem, transparent 1.25rem var(--mark-gap)) bottom / 100% 2px
+    no-repeat;
   animation: pass-by 450ms linear infinite;
 }
 
@@ -76,12 +67,6 @@
   animation: roll 600ms linear infinite;
 }
 
-@keyframes drive-on {
-  from {
-    transform: translateX(calc(-1 * var(--truck-gap)));
-  }
-}
-
 @keyframes pass-by {
   to {
     transform: translateX(calc(-1 * var(--mark-gap)));
@@ -102,7 +87,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .later-words,
-  .convoy,
   .lane-marks,
   .truck-body,
   .truck-hub {

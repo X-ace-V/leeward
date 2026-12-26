@@ -113,7 +113,7 @@ On the results page the heading shows the same letters (`Wordmark.tsx`, from `lo
 
 `App.tsx` holds one value for the search: new, searching, answered or failed.
 
-- **The form folds into a road** (`EndlessRoad.tsx`), straight and without an end, on which small trucks drive by. It
+- **The form folds into a road** (`EndlessRoad.tsx`), straight and without an end, that runs past under a small truck. It
   claims no progress, because we do not know any. The form is only hidden, so an error brings it back with every answer.
 - **The answer waits for the fold to end**, at most half a second, so that a quick one does not flash.
 - **A second search** clears the old answer and its routes. The map itself stays.
