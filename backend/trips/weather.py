@@ -108,4 +108,5 @@ def _parse_forecast(location, hours):
 def _parse_weather(wind, rain, showers, snow):
     if not all(value >= 0 for value in (wind, rain, showers, snow)):  # a null raises TypeError
         raise ValueError("Invalid weather value")
-    return Weather(wind_mph=wind, rain_in_hr=rain + showers, snow_in_hr=snow)
+    # Rounded to Open-Meteo's own precision, or 0.01 + 0.09 falls just short of the 0.10 threshold.
+    return Weather(wind_mph=wind, rain_in_hr=round(rain + showers, 3), snow_in_hr=snow)

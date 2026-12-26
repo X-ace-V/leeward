@@ -74,6 +74,11 @@ class WeatherTests(SimpleTestCase):
         forecast = fetch_forecasts([DENVER], START, END)[DENVER]
         self.assertEqual(forecast[START + timedelta(hours=1)], Weather(10.0, 0.75, 1.5))
 
+    def test_rain_sum_has_no_float_error(self):
+        self.reply_with(location(rain=[0.01] * 3, showers=[0.09] * 3))
+        forecast = fetch_forecasts([DENVER], START, END)[DENVER]
+        self.assertEqual(forecast[START].rain_in_hr, 0.1)
+
     def test_each_point_gets_its_own_forecast(self):
         forecasts = fetch_forecasts([OMAHA, DENVER], START, END)
         self.assertEqual(forecasts[DENVER][START].wind_mph, 39.7)
