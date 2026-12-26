@@ -1,9 +1,11 @@
-import { lazy, Suspense, useRef, useState } from "react";
+import { lazy, Suspense, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 
 import { planTrip, type Trip, type TripRequest } from "./api";
 import { MapBoundary } from "./map/MapBoundary";
+import { RoadCard } from "./RoadCard";
 import { Scene } from "./scene/Scene";
+import { SearchStatus } from "./SearchStatus";
 import { TripAnswer } from "./TripAnswer";
 import { TripForm } from "./TripForm";
 import { TripRoutes } from "./TripRoutes";
@@ -11,7 +13,19 @@ import { TripSummary } from "./TripSummary";
 import { withViewTransition } from "./viewTransition";
 import { Wordmark } from "./Wordmark";
 
-type PlannedTrip = { request: TripRequest; trip: Trip };
+type AnsweredSearch = {
+  status: "answered";
+  request: TripRequest;
+  trip: Trip;
+  /** The form is open again, above the answer. */
+  isEditing: boolean;
+};
+
+type Search =
+  | { status: "new" }
+  | { status: "searching"; request: TripRequest }
+  | { status: "failed"; message: string }
+  | AnsweredSearch;
 
 const loadMap = () => import("./map/TripMap");
 const TripMap = lazy(loadMap);
@@ -23,68 +37,79 @@ function preloadMap() {
 }
 
 export function App() {
+  const [search, setSearch] = useState<Search>({ status: "new" });
   const [isLanding, setIsLanding] = useState(true);
   const [isMapStarted, setIsMapStarted] = useState(false);
-  const [isFormOpen, setIsFormOpen] = useState(true);
-  const [planned, setPlanned] = useState<PlannedTrip | null>(null);
   const [selectedIndex, setSelectedIndex] = useState(0);
-  const [error, setError] = useState("");
-  const [isPlanning, setIsPlanning] = useState(false);
+  const isBusy = useRef(false);
   const form = useRef<HTMLDivElement>(null);
-  const trip = planned?.trip ?? null;
+  const isSearching = search.status === "searching";
+  const isFormOpen = !isSearching && !(search.status === "answered" && !search.isEditing);
+  const trip = search.status === "answered" ? search.trip : null;
+
+  // Part of the change itself, so that the page glides to its new place instead of jumping there.
+  useLayoutEffect(() => {
+    if (search.status === "searching") document.documentElement.scrollTop = 0;
+    if (search.status === "failed") form.current?.querySelector("button")?.focus();
+  }, [search.status]);
 
   async function handleSubmit(request: TripRequest) {
-    setPlanned(null);
-    setSelectedIndex(0);
-    setError("");
-    setIsPlanning(true);
-    try {
-      const trip = await planTrip(request);
-      await withViewTransition(() => {
-        setPlanned({ request, trip });
-        setIsPlanning(false);
-        setIsLanding(false);
-        setIsFormOpen(false);
-      });
-      // Starting the map takes long enough to make the transition stutter.
-      setIsMapStarted(true);
-    } catch (error) {
-      setError((error as Error).message);
-      setIsPlanning(false);
+    // The form stays for a moment after the press, long enough for a second one.
+    if (isBusy.current) return;
+    isBusy.current = true;
+    // An answer that comes sooner waits for the form to fold, or the page would jump.
+    const [answer] = await Promise.allSettled([
+      planTrip(request),
+      withViewTransition(() => setSearch({ status: "searching", request })),
+    ]);
+    isBusy.current = false;
+    if (answer.status === "rejected") {
+      const { message } = answer.reason as Error;
+      await withViewTransition(() => setSearch({ status: "failed", message }));
+      return;
     }
+    await withViewTransition(() => {
+      setSearch({ status: "answered", request, trip: answer.value, isEditing: false });
+      setSelectedIndex(0);
+      setIsLanding(false);
+    });
+    // Starting the map takes long enough to make the transition stutter.
+    setIsMapStarted(true);
   }
 
-  function handleEdit() {
+  function handleEdit(answered: AnsweredSearch) {
     // A hidden input cannot take the focus, so the form has to open first.
-    flushSync(() => setIsFormOpen(true));
+    flushSync(() => setSearch({ ...answered, isEditing: true }));
     form.current?.querySelector("input")?.focus();
   }
 
   return (
     <>
-      {isLanding && <Scene isHurrying={isPlanning} />}
+      {isLanding && <Scene isHurrying={isSearching} />}
       <main className={isLanding ? "landing" : "results"}>
         <div className="trip-panel">
           <h1 className={isLanding ? "visually-hidden" : undefined}>
             <Wordmark />
           </h1>
-          {isLanding && (
+          {isLanding && !isSearching && (
             <p className="intro">Find the safest truck route for the weather on your trip.</p>
           )}
-          {planned && !isFormOpen && <TripSummary request={planned.request} onEdit={handleEdit} />}
+          <SearchStatus isSearching={isSearching} />
+          {search.status === "searching" && (
+            <RoadCard from={search.request.origin.name} to={search.request.destination.name} />
+          )}
+          {search.status === "answered" && !search.isEditing && (
+            <TripSummary request={search.request} onEdit={() => handleEdit(search)} />
+          )}
           {/* Hidden, not removed, so that it keeps the driver's answers. */}
           <div ref={form} hidden={!isFormOpen} onChange={preloadMap}>
-            <TripForm isPlanning={isPlanning} onSubmit={handleSubmit} />
+            <TripForm onSubmit={handleSubmit} />
           </div>
-          {error && (
+          {search.status === "failed" && (
             <p className="error trip-error" role="alert">
-              {error}
+              {search.message}
             </p>
           )}
-          <p className="planning-status" role="status">
-            {isPlanning &&
-              "Finding truck routes and checking the weather along them. This can take about 15 seconds."}
-          </p>
           {trip && <TripAnswer trip={trip} />}
         </div>
         {!isLanding && (

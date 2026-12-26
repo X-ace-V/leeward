@@ -8,12 +8,9 @@ import { emptyDraft, formatLoad, readDraft, type TripDraft } from "./tripDraft";
 
 const SPACINGS_MILES: SpacingMiles[] = [5, 10, 25, 50];
 
-type TripFormProps = {
-  isPlanning: boolean;
-  onSubmit: (request: TripRequest) => void;
-};
+type TripFormProps = { onSubmit: (request: TripRequest) => void };
 
-export function TripForm({ isPlanning, onSubmit }: TripFormProps) {
+export function TripForm({ onSubmit }: TripFormProps) {
   const [draft, setDraft] = useState(() => emptyDraft(new Date()));
   const [showErrors, setShowErrors] = useState(false);
   const errors = (showErrors && readDraft(draft, new Date()).errors) || {};
@@ -24,7 +21,6 @@ export function TripForm({ isPlanning, onSubmit }: TripFormProps) {
 
   function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (isPlanning) return;
     const { request, errors } = readDraft(draft, new Date());
     setShowErrors(errors !== null);
     if (request) {
@@ -72,10 +68,7 @@ export function TripForm({ isPlanning, onSubmit }: TripFormProps) {
             lb
           </span>
         </Field>
-        {/* Stays focusable while it waits, so the keyboard keeps its place. */}
-        <button type="submit" aria-disabled={isPlanning}>
-          {isPlanning ? "Checking…" : "Find safest route"}
-        </button>
+        <button type="submit">Find safest route</button>
       </div>
       <label className="spacing">
         Check the weather every{" "}

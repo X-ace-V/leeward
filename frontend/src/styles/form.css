@@ -1,9 +1,6 @@
 /* One card holds the four questions and the button. Its layout grows from stacked to a single bar. */
-.trip-form {
-  view-transition-name: trip;
-}
-
 .trip-bar {
+  view-transition-name: trip;
   display: grid;
   gap: 0 1px;
   padding: 0.375rem;
@@ -164,7 +161,6 @@
 }
 
 .trip-bar button {
-  /* Keeps its width when its words change. */
   min-width: 11.25rem;
   height: 3.5rem;
   margin-top: 0.375rem;
@@ -182,12 +178,6 @@
 
 .trip-bar button:hover {
   background: #3a3835;
-}
-
-.trip-bar button[aria-disabled="true"] {
-  color: var(--text-quiet);
-  background: var(--surface-quiet);
-  cursor: default;
 }
 
 .spacing {
@@ -211,12 +201,7 @@
   cursor: pointer;
 }
 
-.planning-status {
-  color: var(--text-quiet);
-}
-
-.trip-error,
-.planning-status:not(:empty) {
+.trip-error {
   margin-top: 1rem;
 }
 

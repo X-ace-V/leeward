@@ -10,14 +10,19 @@
 }
 
 .landing .intro {
-  margin: 0 0 2rem;
   color: var(--text-quiet);
+}
+
+.landing .intro,
+.landing .search-status:not(:empty) {
+  margin: 0 0 2rem;
   text-align: center;
   text-wrap: balance;
 }
 
 @media (min-width: 700px) {
-  .landing .intro {
+  .landing .intro,
+  .landing .search-status:not(:empty) {
     margin: 0.5rem 0 3rem;
     font-size: 1.25rem;
   }
@@ -78,7 +83,6 @@
   }
 }
 
-.landing .planning-status,
 .landing .trip-error {
   text-align: center;
 }

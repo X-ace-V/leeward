@@ -1,6 +1,6 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, expect, test, vi } from "vitest";
+import { beforeEach, expect, onTestFinished, test, vi } from "vitest";
 
 import { planTrip, searchPlaces, type Trip } from "./api";
 import { App } from "./App";
@@ -8,13 +8,16 @@ import { makeRoute, makeTrip } from "./testTrips";
 
 vi.mock("./api");
 vi.mock("./map/TripMap", () => ({
-  default: ({ selectedIndex }: { selectedIndex: number }) => <p>Map shows route {selectedIndex}</p>,
+  default: ({ trip, selectedIndex }: { trip: Trip | null; selectedIndex: number }) => (
+    <p>Map shows {trip ? `route ${selectedIndex}` : "no trip"}</p>
+  ),
 }));
 
 const denver = { name: "Denver, CO", lat: 39.74, lon: -104.98 };
 const omaha = { name: "Omaha, NE", lat: 41.26, lon: -95.93 };
 const trip = makeTrip([makeRoute(), makeRoute()]);
 const CHOOSE_A_PLACE = "Choose a place from the list.";
+const LOOKING = "Looking for the safest road for you.";
 
 const submitButton = () => screen.getByRole("button", { name: "Find safest route" });
 
@@ -158,22 +161,50 @@ test("typing a place without choosing it offers the list again", async () => {
   expect(screen.getByLabelText("Where from?")).toBeValid();
 });
 
-test("keeps the answers in view while it searches, and searches once", async () => {
+test("shows the road between the two places while it searches, and searches once", async () => {
   let answer!: (trip: Trip) => void;
   vi.mocked(planTrip).mockReturnValue(new Promise((resolve) => (answer = resolve)));
-  await search();
+  await fillInTrip();
+  const status = document.querySelector(".search-status");
+  expect(status).toBeEmptyDOMElement();
+  await userEvent.dblClick(submitButton());
 
-  const waitingButton = screen.getByRole("button", { name: "Checking…" });
-  expect(waitingButton).toHaveFocus();
-  expect(screen.getByText(/^Finding truck routes/)).toBeVisible();
-  expect(screen.getByLabelText("Where from?")).toHaveValue("Denver, CO");
-  expect(screen.queryByText(/Map shows/)).not.toBeInTheDocument();
-  await userEvent.click(waitingButton);
+  expect(status).toHaveTextContent(LOOKING);
+  expect(screen.getByText("Denver, CO")).toBeVisible();
+  expect(screen.getByText("Omaha, NE")).toBeVisible();
+  expect(screen.getByLabelText("Where from?")).not.toBeVisible();
   expect(planTrip).toHaveBeenCalledOnce();
 
   answer(trip);
   expect(await screen.findByRole("heading", { name: "Take Route 1." })).toHaveFocus();
-  expect(screen.queryByText(/^Finding truck routes/)).not.toBeInTheDocument();
+  expect(status).toBeEmptyDOMElement();
+});
+
+test("sends one search for two presses while the form starts to fold", async () => {
+  let fold!: () => void;
+  const startViewTransition = (change: () => void) => ({
+    ready: Promise.resolve(),
+    finished: new Promise<void>((resolve) => {
+      fold = () => {
+        change();
+        resolve();
+      };
+    }),
+  });
+  Object.assign(document, { startViewTransition });
+  vi.stubGlobal("matchMedia", () => ({ matches: false }));
+  onTestFinished(() => {
+    Reflect.deleteProperty(document, "startViewTransition");
+    vi.unstubAllGlobals();
+  });
+  vi.mocked(planTrip).mockResolvedValue(trip);
+  await fillInTrip();
+  await userEvent.dblClick(submitButton());
+
+  expect(submitButton()).toBeVisible();
+  expect(planTrip).toHaveBeenCalledOnce();
+  act(() => fold());
+  expect(screen.getByText(LOOKING)).toBeVisible();
 });
 
 test("shows the answer and the map, with the questions as one line", async () => {
@@ -209,7 +240,9 @@ test("a failed first search stays on the first page, and clears on the next try"
   vi.mocked(planTrip).mockRejectedValueOnce(new Error("No truck route exists."));
   await search();
   expect(await screen.findByRole("alert")).toHaveTextContent("No truck route exists.");
-  expect(submitButton()).toBeVisible();
+  expect(submitButton()).toHaveFocus();
+  expect(screen.getByLabelText("Where from?")).toHaveValue("Denver, CO");
+  expect(screen.getByLabelText("How heavy is your load?")).toHaveValue("42,000");
   expect(screen.queryByText(/Map shows/)).not.toBeInTheDocument();
 
   vi.mocked(planTrip).mockResolvedValue(trip);
@@ -229,6 +262,21 @@ test("a failed later search shows beside the open form, without the old answer",
   expect(screen.getByLabelText("Where from?")).toBeVisible();
   expect(screen.getByText(/Map shows/)).toBeInTheDocument();
   expect(screen.queryByRole("heading", { name: "Take Route 1." })).not.toBeInTheDocument();
+});
+
+test("a later search shows the road again, and an empty map instead of the old answer", async () => {
+  vi.mocked(planTrip).mockResolvedValueOnce(trip);
+  await search();
+  await userEvent.click(await screen.findByRole("button", { name: "Edit" }));
+  vi.mocked(planTrip).mockReturnValue(new Promise(() => {}));
+  await userEvent.click(submitButton());
+
+  expect(screen.getByText(LOOKING)).toBeVisible();
+  expect(screen.getByText("Omaha, NE")).toBeVisible();
+  expect(screen.getByLabelText("Where from?")).not.toBeVisible();
+  expect(screen.queryByRole("heading", { name: "Take Route 1." })).not.toBeInTheDocument();
+  expect(screen.queryByRole("radio")).not.toBeInTheDocument();
+  expect(screen.getByText("Map shows no trip")).toBeInTheDocument();
 });
 
 test("a chosen route shows on the map, until the next search", async () => {

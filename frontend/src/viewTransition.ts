@@ -2,11 +2,11 @@ import { flushSync } from "react-dom";
 
 /**
  * Animates a change of the page, or makes it at once where that is not possible or not wanted.
- * Resolves when the page is still again.
+ * React is done with the change when it resolves, and the page is still again.
  */
 export async function withViewTransition(change: () => void) {
   if (!document.startViewTransition || matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    change();
+    flushSync(change);
     return;
   }
   // The browser compares the page before and after, so React must be done when this returns.
