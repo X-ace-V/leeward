@@ -58,8 +58,7 @@ Only `tomtom.py` and `weather.py` use the network. Tests replace their HTTP call
 - **Heatmap** hours 0 to 48 count from the first full hour at or after departure (`heatmap.start`).
   It reuses the checkpoint forecasts, so it costs no extra calls. Its points are rounded to 2 decimals
   (about half a mile), so routes that share a road share points.
-  The browser fills the space between points by distance, softly so that no point stands out as a tile,
-  and fades out at the checkpoint spacing plus 35 miles. Crowded points count for less, so roads shared by several routes do not look more dangerous.
+  The browser shows it as a glow along the roads only, because we know nothing about the land between them.
 
 ### How the reason is chosen
 
@@ -170,27 +169,32 @@ place and hour (`truckWeather.ts`): it leans in the wind, and snow stays on its 
 
 ## The map (`frontend/src/map`)
 
-The **roads** show the risk when each truck gets there and never change with the time. The **haze** shows the
-risk everywhere along the routes at the time of the clock, and the marks on it show whether it is wind, rain or snow.
+The **roads** show the risk when each truck gets there and never change with the time. The **glow** around them
+shows the risk at the time of the clock. The legend names the colors and says which time each of the two shows.
+Beside the chosen road, a word such as "Snow" says what makes it risky when the truck gets there.
 
 | File | Job |
 |---|---|
 | `TripMap.tsx`, `useMap.ts` | The map, and what it shows for a trip and a chosen route |
-| `liveTrip.ts`, `overlay.ts`, `camera.ts` | Everything that follows the clock, on a canvas over the map |
+| `liveTrip.ts`, `overlay.ts` | Everything that follows the clock, on a canvas over the map |
 | `arrivalRings.ts` | The ring that opens when the fastest truck arrives |
 | `calmStyle.ts` | Keeps only water, borders, cities and faint main roads of the base map |
 | `drive.ts` | Where a truck is at each hour, and which checkpoint speaks for each mile |
 | `road.ts`, `geometry.ts` | Places and miles along the drawn line |
 | `tripLayers.ts`, `roadLayers.ts`, `labelLayers.ts`, `tripGeoJson.ts`, `roundImage.ts` | The layers and their data |
-| `labels.ts`, `boxes.ts`, `placeLabels.ts` | Free places for the names of the two cities |
-| `heatGrid.ts`, `heatImage.ts`, `heatLayer.ts` | The haze |
-| `landWeather.ts`, `weatherSpots.ts`, `keepOut.ts`, `mapNames.ts` | The weather on the haze, away from roads and names |
+| `labels.ts`, `boxes.ts`, `placeLabels.ts` | Free places for the names of the two cities and the causes of risk |
+| `glow.ts`, `glowLayer.ts` | The glow along the roads |
+| `MapLegend.tsx` | What the colors, the road and the glow mean |
 | `usePointedCheckpoint.ts`, `CheckpointPopup.tsx` | The weather at the road under the pointer |
 
 - **Colors** are in `risk.ts` only. Width, and dashes for No Travel, repeat what the color says.
 - **Stretches** end halfway between checkpoints, as in the miles by risk, so the map and the lanes agree.
-- **Road and haze agree at the truck:** at rest, the haze shows the forecast that the backend uses, the first full
-  hour at or after the time. It blends only between two full hours.
+- **Road and glow agree at the truck:** both use the first full hour of the forecast at or after the time, and
+  the same stretches. So the glow changes once an hour and only ever has the colors of the legend.
+- **The glow stays narrow** at every zoom, so that it never looks like a weather map. It is made of solid lines on
+  top of each other, because clear ones would add up where roads meet.
+- **Causes of risk:** at most five, the worst first. One without a free place is left out.
+- **On a phone** the legend is a slim row under the map, because the map has no room for it.
 - **Miles on the line:** the server thins the line, which shortens winding parts more than straight ones
   (up to 7 miles off on a coast-to-coast trip). So miles are pinned to the checkpoints.
 - **Only the fastest truck drives here,** so that the map stays calm. The lanes show the others.
