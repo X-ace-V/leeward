@@ -223,13 +223,15 @@ Beside the chosen road, a word such as "Snow" says what makes it risky when the 
 | `usePointedCheckpoint.ts`, `CheckpointPopup.tsx` | The weather at the road under the pointer |
 
 - **Colors** are in `risk.ts` only. Width, and dashes for No Travel, repeat what the color says.
+- **Checkpoints** are small dots on the chosen road. From afar only every second, fourth or eighth one shows, and so
+  on, so that they never run together. A tap anywhere on the road still finds the nearest one.
 - **Stretches** end halfway between checkpoints, as in the miles by risk, so the map and the lanes agree.
 - **Road and glow agree at the truck:** both use the first full hour of the forecast at or after the time, and
   the same stretches. So the glow changes once an hour and only ever has the colors of the legend.
 - **The glow stays narrow** at every zoom, so that it never looks like a weather map. It is made of solid lines on
   top of each other, because clear ones would add up where roads meet.
 - **Causes of risk:** at most five, the worst first. One without a free place is left out.
-- **On a phone** the legend is a slim row under the map, because the map has no room for it.
+- **On a phone** the legend is a slim strip under the map, because the map has no room for it.
 - **Miles on the line:** the server thins the line, which shortens winding parts more than straight ones
   (up to 7 miles off on a coast-to-coast trip). So miles are pinned to the checkpoints.
 - **Only the truck of the recommended route drives here,** so that the map agrees with the answer. The lanes show

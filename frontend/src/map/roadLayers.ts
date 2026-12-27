@@ -5,6 +5,7 @@ import { RISK_LEVELS, RISKS } from "../risk";
 export const ROUTES = "routes";
 export const ROAD = "road";
 export const ROUTE_RISKS = "route-risks";
+export const CHECKPOINTS = "checkpoints";
 
 const PAPER = "#ffffff";
 export const OTHER_ROUTE = "#aaa69e";
@@ -21,7 +22,7 @@ const byRisk = <T>(valueOf: (level: (typeof RISK_LEVELS)[0]) => T) =>
     valueOf(RISK_LEVELS[0]),
   ] as unknown as ExpressionSpecification;
 
-/** All routes as thin lines, and the chosen road as a thick one, in the colours of their risks. */
+/** All routes as thin lines, and the chosen road as a thick one with its checkpoints, coloured by risk. */
 export function addRoadLayers(map: MapLibreMap) {
   // Lines go under the names on the map, so that it stays readable.
   const firstLabel = map.getStyle().layers.find(({ type }) => type === "symbol")?.id;
@@ -83,6 +84,21 @@ export function addRoadLayers(map: MapLibreMap) {
       source: ROAD,
       filter: ["==", ["get", "risk"], 4],
       paint: { "line-color": PAPER, "line-width": 3, "line-dasharray": [2, 2] },
+    },
+    firstLabel,
+  );
+  map.addLayer(
+    {
+      id: CHECKPOINTS,
+      type: "circle",
+      source: CHECKPOINTS,
+      filter: [">=", ["zoom"], ["get", "fromZoom"]],
+      paint: {
+        "circle-radius": 2.5,
+        "circle-color": PAPER,
+        "circle-stroke-width": 1.5,
+        "circle-stroke-color": RISK_LEVELS[0].colour,
+      },
     },
     firstLabel,
   );

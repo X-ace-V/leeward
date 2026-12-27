@@ -2,9 +2,11 @@ import type { Feature, FeatureCollection, LineString, Point } from "geojson";
 
 import type { Risk, Route } from "../api";
 import type { Drive } from "./drive";
-import type { LonLat } from "./geometry";
+import { type LonLat, pixelsPerMile } from "./geometry";
 import type { MapLabel } from "./placeLabels";
-import { roadBetween } from "./road";
+import { pointAtMile, roadBetween } from "./road";
+
+const LEAST_DOT_GAP_PX = 12;
 
 // GeoJSON and MapLibre put longitude first; the API puts latitude first.
 
@@ -30,6 +32,23 @@ export function roadStretches({ road, stretches }: Drive): FeatureCollection<Lin
     stretches.map(({ risk, fromMile, toMile }) =>
       line(roadBetween(road, fromMile, toMile), { risk }),
     ),
+  );
+}
+
+/**
+ * The checkpoints between the two cities. From afar only every second, fourth or eighth one shows,
+ * and so on, so that they never run together.
+ */
+export function checkpointDots({ checkpoints, road }: Drive): FeatureCollection<Point, { fromZoom: number }> {
+  const spacingMiles = checkpoints[1]!.mile;
+  return collect(
+    checkpoints.slice(1, -1).map(({ lat, mile }, index) => {
+      const place = index + 1;
+      const largestPowerOfTwo = place & -place;
+      const gapPx = largestPowerOfTwo * spacingMiles * pixelsPerMile(lat, 0);
+      // On the drawn line and not beside it, or a tap on the dot could miss the road.
+      return dot(pointAtMile(road, mile), { fromZoom: Math.log2(LEAST_DOT_GAP_PX / gapPx) });
+    }),
   );
 }
 

@@ -30,10 +30,14 @@ export function MapLegend({ trip: { routes, heatmap } }: { trip: Trip }) {
         <span className="glow-sample" style={{ background: sample.colour }} />
         <strong>Glow</strong> <span className="spare">right </span>now<span className="spare"> on the slider</span>
       </p>
+      <p>
+        <span className="checkpoint-sample" />
+        <strong>Weather check</strong>, tap<span className="spare"> for details</span>
+      </p>
       {routes.length > 1 && (
         <p>
           <span className="road-sample" style={{ background: OTHER_ROUTE, height: OTHER_ROUTE_PX }} />
-          Other routes
+          Other routes, tap<span className="spare"> to choose</span>
         </p>
       )}
     </section>

@@ -27,11 +27,12 @@ test("tells the two times apart", () => {
   const legend = screen.getByRole("region", { name: "Colors on the map" });
   expect(legend).toHaveTextContent("Road when you get there");
   expect(legend).toHaveTextContent("Glow right now on the slider");
+  expect(legend).toHaveTextContent("Weather check, tap for details");
 });
 
 test("names the other routes only when there are some", () => {
   const { rerender } = render(<MapLegend trip={trip} />);
-  expect(screen.queryByText("Other routes")).not.toBeInTheDocument();
+  expect(screen.queryByText(/Other routes/)).not.toBeInTheDocument();
   rerender(<MapLegend trip={makeTrip([makeRoute(), makeRoute()])} />);
-  expect(screen.getByText("Other routes")).toBeInTheDocument();
+  expect(screen.getByRole("region")).toHaveTextContent("Other routes, tap to choose");
 });

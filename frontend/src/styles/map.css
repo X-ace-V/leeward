@@ -71,6 +71,18 @@
   border-radius: 1rem;
 }
 
+/* White dashes, as on the road. */
+.no-travel {
+  display: grid;
+  align-items: center;
+}
+
+.no-travel::after {
+  content: "";
+  height: 3px;
+  background: repeating-linear-gradient(90deg, transparent 0 3px, var(--surface) 3px 6px);
+}
+
 .map-legend p .road-sample,
 .glow-sample {
   display: inline-block;
@@ -85,6 +97,15 @@
   border-radius: 1rem;
   filter: blur(3px);
   opacity: 0.55;
+}
+
+.checkpoint-sample {
+  display: inline-block;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin: 0 1.25rem 0 0.625rem;
+  border: 1.5px solid var(--text);
+  border-radius: 50%;
 }
 
 /* Everything that moves with the time. It lies over the map and below its buttons and popups. */
@@ -216,6 +237,10 @@
   .glow-sample {
     width: 0.75rem;
     margin-right: 0.25rem;
+  }
+
+  .checkpoint-sample {
+    margin: 0 0.25rem 0 0.125rem;
   }
 
   /* The lower edge belongs to the buttons: play on the left, zoom on the right. */
