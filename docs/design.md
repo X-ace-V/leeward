@@ -69,6 +69,7 @@ becomes Severe.
   takes about 9, and three car routes about 5. So we ask for both at once, then for a truck route past the middle
   of each car route, again all at once. Every route shown is a truck route. The car routes only show which ways exist.
   Of two routes with nearly the same middle, only the faster one stays.
+- **One failed request** on a long trip does not end the search, as long as another truck route came back.
 - **Fewer than three:** we ask again for a route that avoids a square around the
   middle of each route found (reaching 5% of the trip's miles, at most 45, each way). TomTom may
   still cross a square when no other road is practical. We leave out such a route, or one that takes over

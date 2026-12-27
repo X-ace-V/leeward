@@ -219,6 +219,17 @@ class LongTripTests(TomTomTestCase):
         self.assertEqual(self.fetch_latitudes(fastest, car=reply("", 500)), [40])
         self.assertEqual(self.fetch_latitudes(fastest, via=dict.fromkeys((40, 41, 42), reply("", 500))), [40])
 
+    def test_a_faster_way_replaces_the_first_answer(self):
+        via = dict.fromkeys((40, 41, 42), reply({"routes": [straight_route(40.001, seconds=900)]}))
+        self.assertEqual(self.fetch_latitudes(reply({"routes": [straight_route(40)]}), via=via), [40.001])
+
+    def test_the_other_ways_stand_when_the_fastest_route_fails(self):
+        no_route = reply({"routes": []})
+        for failure in (reply("", 500), no_route):
+            via = {40: failure, 41: reply({"routes": [straight_route(41, 1200)]}), 42: reply({"routes": [straight_route(42, 1100)]})}
+            with self.subTest(status=failure.status_code):
+                self.assertEqual(self.fetch_latitudes(failure, via=via), [42, 41])
+
     def test_fails_when_no_truck_can_go(self):
         for fastest in (reply({"routes": []}), reply({"detailedError": {"code": "NO_ROUTE_FOUND"}}, 400)):
             with self.subTest(status=fastest.status_code), self.assertRaises(TripError) as caught:
@@ -265,6 +276,14 @@ class FailureTests(TomTomTestCase):
             with self.subTest(body=body):
                 self.get.return_value = reply(body)
                 self.assert_fails(502, "could not read")
+
+    def test_travel_times_must_cover_the_whole_route(self):
+        for progress in ([], ROUTE["progress"][:1], ROUTE["progress"][1:]):
+            with self.subTest(progress=progress):
+                self.get.return_value = reply({"routes": [ROUTE | {"progress": progress}]})
+                with self.assertRaises(TripError) as caught:
+                    fetch_routes(DENVER, OMAHA, DEPARTURE, 0)
+                self.assertIn("could not read", str(caught.exception))
 
     def test_an_answer_without_routes(self):
         self.get.return_value = reply({"routes": []})

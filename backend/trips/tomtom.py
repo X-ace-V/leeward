@@ -77,9 +77,15 @@ def _fetch_long_routes(origin, destination, params):
         fastest = pool.submit(_fetch, path, params, _routes)
         ways = [_route_path(origin, _circle(middle), destination) for middle in _find_ways(path)]
         others = [route for found in pool.map(lambda way: _extra_routes(way, params), ways) for route in found]
-    routes = fastest.result()
-    for route in sorted(others, key=lambda route: route.duration_seconds):
-        if routes and _is_useful(route, routes, SAME_ROAD_SHARE):
+    try:
+        found = fastest.result() + others
+    except TripError:
+        if not others:
+            raise
+        found = others
+    routes = []
+    for route in sorted(found, key=lambda route: route.duration_seconds):
+        if not routes or _is_useful(route, routes, SAME_ROAD_SHARE):
             routes.append(route)
     return routes[:ROUTE_OPTIONS]
 
@@ -206,8 +212,12 @@ def _routes(body):
 
 
 def _route(route):
+    points = [Point(p["latitude"], p["longitude"]) for leg in route["legs"] for p in leg["points"]]
+    ends = [route["progress"][i]["pointIndex"] for i in (0, -1)]
+    if ends != [0, len(points) - 1]:
+        raise ValueError("The travel times do not cover the whole route")
     return Route(
-        points=[Point(p["latitude"], p["longitude"]) for leg in route["legs"] for p in leg["points"]],
+        points=points,
         progress=[
             Progress(p["pointIndex"], p["distanceInMeters"] / METERS_PER_MILE, p["travelTimeInSeconds"])
             for p in route["progress"]
