@@ -36,7 +36,7 @@ def risk_key(score):
         ranked_miles(score, Risk.NO_TRAVEL),
         ranked_miles(score, Risk.SEVERE),
         ranked_miles(score, Risk.HIGH),
-        round_half_up(score.average_risk * 10),  # tenths
+        round_half_up(score.average_risk * 100),  # hundredths
     )
 
 

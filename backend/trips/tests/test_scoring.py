@@ -57,7 +57,7 @@ class RankTests(SimpleTestCase):
         self.check_better(score(severe=90), score(no_travel=1))
         self.check_better(score(high=90), score(severe=1))
         self.check_better(score(average=1.9), score(high=1, average=0.1))
-        self.check_better(score(average=0.5, seconds=9000), score(average=0.6, seconds=60))
+        self.check_better(score(average=0.5, seconds=9000), score(average=0.51, seconds=60))
 
     def test_orders_three_routes(self):
         self.assertEqual(rank([score(severe=5), score(no_travel=1), score(high=5)]), [2, 0, 1])
@@ -71,7 +71,7 @@ class RankTests(SimpleTestCase):
             ("no_travel", 10.4, 9.6),
             ("severe", 10.4, 9.6),
             ("high", 0.4, 0),
-            ("average", 1.04, 0.96),
+            ("average", 1.004, 0.996),
         ):
             with self.subTest(rule=rule):
                 self.check_better(

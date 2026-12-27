@@ -54,7 +54,7 @@ becomes Severe.
   goes before rain and rain before wind. Low risk has no cause. The load decides how much wind counts, so
   only the server can tell the cause.
 - **Ranking**, lowest first: No Travel miles, Severe miles, High miles, average risk, travel time.
-  Miles are rounded to whole miles and average risk (weighted by miles) to one decimal, so tiny
+  Miles are rounded to whole miles and average risk (weighted by miles) to two decimals, so tiny
   differences do not outweigh a much faster route.
   Any No Travel or Severe stretch counts as at least 1 mile, so a short one never rounds away.
 - **No safe route:** if every route has No Travel miles, the app says not to go.
