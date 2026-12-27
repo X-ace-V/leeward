@@ -101,12 +101,17 @@ def _describe_checkpoint(checkpoint, weather, hazard):
 def _heatmap(points, forecasts, first_hour, load_lb):
     """Risk at each place for every hour from first_hour, whatever the truck's own ETA."""
     hours = [first_hour + i * HOUR for i in range(HEATMAP_HOURS + 1)]
-    forecast_by_place = {_rounded(point, HEATMAP_DECIMALS): forecasts[point] for point in points}
+    risks_by_place = {}
+    for point in points:
+        place = _rounded(point, HEATMAP_DECIMALS)
+        risks = [_hazard(forecasts[point][hour], load_lb).risk for hour in hours]
+        # Points that round to one place can still have two forecasts. The worse one counts.
+        risks_by_place[place] = list(map(max, risks, risks_by_place.get(place, risks)))
     return {
         "start": _utc_text(first_hour),
         "points": [
-            {"lat": lat, "lon": lon, "risks": [_hazard(forecast[hour], load_lb).risk for hour in hours]}
-            for (lat, lon), forecast in forecast_by_place.items()
+            {"lat": lat, "lon": lon, "risks": risks}
+            for (lat, lon), risks in risks_by_place.items()
         ],
     }
 

@@ -80,7 +80,7 @@ becomes Severe.
   past that end. The app then asks the driver to leave sooner.
 - **Heatmap** hours 0 to 48 count from the first full hour at or after departure (`heatmap.start`).
   It reuses the checkpoint forecasts, so it costs no extra calls. Its points are rounded to 2 decimals
-  (about half a mile), so routes that share a road share points.
+  (about half a mile), so routes that share a road share points. Where two forecasts meet at one point, the worse one counts.
   The browser shows it as a glow along the roads only, because we know nothing about the land between them.
 
 ### How the reason is chosen

@@ -128,6 +128,13 @@ class PlanTripTests(SimpleTestCase):
         places = [(p["lat"], p["lon"]) for p in self.plan()["heatmap"]["points"]]
         self.assertCountEqual(places, [(40.0, -100.0), (40.5, -99.5), (41.0, -99.0)])
 
+    def test_heatmap_keeps_the_worse_of_two_forecasts_at_one_place(self):
+        self.fetch_routes.return_value = [NORTH, straight_route(41.00002)]
+        for windy_side in (lambda point, hour: point.lat > 41.00001, lambda point, hour: point.lat == 41):
+            self.blow(60, where=windy_side)
+            risks = {p["lat"]: p["risks"] for p in self.plan()["heatmap"]["points"]}
+            self.assertEqual(risks[41.0], [4] * 49)
+
     def test_weather_covers_the_heatmap_and_the_latest_arrival_for_any_spacing(self):
         for hours, end in ((2, FIRST_HOUR + 48 * HOUR), (60, DEPARTURE + 60 * HOUR)):
             self.fetch_routes.return_value = [NORTH, straight_route(39.0, hours=hours)]
