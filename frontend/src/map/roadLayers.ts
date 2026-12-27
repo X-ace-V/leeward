@@ -8,7 +8,7 @@ export const ROUTE_RISKS = "route-risks";
 export const CHECKPOINTS = "checkpoints";
 
 const PAPER = "#ffffff";
-export const OTHER_ROUTE = "#aaa69e";
+export const OTHER_ROUTE = "#918d85";
 /** The white edge, on both sides together. */
 const EDGE_PX = 5;
 export const OTHER_ROUTE_PX = 2.5;

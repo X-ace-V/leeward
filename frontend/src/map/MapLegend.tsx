@@ -28,7 +28,7 @@ export function MapLegend({ trip: { routes, heatmap } }: { trip: Trip }) {
       </p>
       <p>
         <span className="glow-sample" style={{ background: sample.colour }} />
-        <strong>Glow</strong> <span className="spare">right </span>now<span className="spare"> on the slider</span>
+        <strong>Glow</strong> at slider time
       </p>
       <p>
         <span className="checkpoint-sample" />

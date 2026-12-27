@@ -36,7 +36,7 @@ export function CheckpointPopup({ map, checkpoint }: CheckpointPopupProps) {
 
   return createPortal(
     <>
-      <strong>{RISK_LEVELS[checkpoint.risk].name} risk</strong>
+      <strong>{RISK_LEVELS[checkpoint.risk].name} risk when you get there</strong>
       <p>
         Mile {formatWholeNumber(checkpoint.mile)}, {formatClockTime(checkpoint.eta)}
       </p>

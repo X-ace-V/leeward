@@ -47,12 +47,20 @@ export default function TripMap({
     if (!map) return;
     showTrip(map, trip, drives, glow);
     if (!trip) return;
-    const isSmall = matchMedia("(max-width: 799px)").matches;
-    map.fitBounds(tripBounds(trip.routes), {
-      padding: isSmall ? SMALL_FIT_PADDING : FIT_PADDING,
-      maxZoom: CLOSEST_FIT,
-      duration: 0,
-    });
+    const fit = () => {
+      const isSmall = matchMedia("(max-width: 799px)").matches;
+      map.fitBounds(tripBounds(trip.routes), {
+        padding: isSmall ? SMALL_FIT_PADDING : FIT_PADDING,
+        maxZoom: CLOSEST_FIT,
+        duration: 0,
+      });
+    };
+    fit();
+    // Or turning a phone would leave the ends of the trip outside the map.
+    map.on("resize", fit);
+    return () => {
+      map.off("resize", fit);
+    };
   }, [map, trip, drives, glow]);
 
   useEffect(() => {

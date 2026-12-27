@@ -9,7 +9,7 @@ import { ROUTES } from "./roadLayers";
 
 /** Half of a 44 pixel target for a finger. */
 const FINGER_REACH_PX = 22;
-const MOUSE_REACH_PX = 9;
+const EXACT_REACH_PX = 9;
 
 /**
  * The checkpoint that speaks for the chosen road under the pointer. A click on another route selects
@@ -24,15 +24,20 @@ export function usePointedCheckpoint(
 
   useEffect(() => {
     if (!map || !drive) return;
-    const reach = matchMedia("(pointer: coarse)").matches ? FINGER_REACH_PX : MOUSE_REACH_PX;
+    // Close by first, so that a finger can still pick one of two roads that run side by side.
+    const isTouch = matchMedia("(pointer: coarse)").matches;
+    const reaches = isTouch ? [EXACT_REACH_PX, FINGER_REACH_PX] : [EXACT_REACH_PX];
 
     /** The chosen road covers the others. */
     function findTarget({ point, lngLat }: MapMouseEvent) {
       const { mile, milesAway } = nearestOnRoad(drive!.road, [lngLat.lng, lngLat.lat]);
-      if (milesAway * pixelsPerMile(lngLat.lat, map!.getZoom()) <= reach) {
-        return { checkpoint: checkpointAtMile(drive!, mile), routeIndex: undefined };
+      const pixelsAway = milesAway * pixelsPerMile(lngLat.lat, map!.getZoom());
+      for (const reach of reaches) {
+        if (pixelsAway <= reach) return { checkpoint: checkpointAtMile(drive!, mile), routeIndex: undefined };
+        const routeIndex = routeNear(map!, point, reach);
+        if (routeIndex !== undefined) return { checkpoint: null, routeIndex };
       }
-      return { checkpoint: null, routeIndex: routeNear(map!, point, reach) };
+      return { checkpoint: null, routeIndex: undefined };
     }
 
     function handleMove(event: MapMouseEvent) {

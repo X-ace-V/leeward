@@ -26,7 +26,7 @@ test("tells the two times apart", () => {
   render(<MapLegend trip={trip} />);
   const legend = screen.getByRole("region", { name: "Colors on the map" });
   expect(legend).toHaveTextContent("Road when you get there");
-  expect(legend).toHaveTextContent("Glow right now on the slider");
+  expect(legend).toHaveTextContent("Glow at slider time");
   expect(legend).toHaveTextContent("Weather check, tap for details");
 });
 
