@@ -16,7 +16,7 @@ export function CheckpointTable({
 }: CheckpointTableProps) {
   return (
     <details className="checkpoints">
-      <summary>Weather every {spacingMiles} miles</summary>
+      <summary>Weather checks every {spacingMiles} miles</summary>
       <table>
         <caption>{routeName(routeIndex)}</caption>
         <thead>

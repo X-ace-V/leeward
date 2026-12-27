@@ -14,8 +14,8 @@ Helps a truck driver pick the safest route, based on weather, load weight and tr
 3. **Watch the trucks.** Each route in the list has a truck, and all leave at the same time. You see which one
    arrives first and what weather each one drives through. A shorter road in the list is a faster route. The map
    shows the truck on the route to take. The colors show the weather risk, and the legend on the map names them.
-4. **Choose a route** in the list or on the map to highlight its road. Point at it or tap it for the time,
-   wind, rain and snow. "Weather every 25 miles" lists the same as text.
+4. **Choose a route** in the list or on the map to highlight its road. The dots on it are the weather checks. Point at it or tap it for the time,
+   wind, rain and snow. "Weather checks every 25 miles" lists the same as text.
 5. **Move the slider** to stop the trucks at any time, or press play to go on. The road on the map shows
    the weather when you get there. The soft glow around it shows the weather at the time on the slider, up to
    48 hours after you leave. It goes away when the trip has played to its end.

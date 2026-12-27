@@ -1,8 +1,10 @@
 import { useMemo } from "react";
 
-import type { SpacingMiles, Trip } from "../api";
-import { planDrive } from "../map/drive";
+import type { Risk, SpacingMiles, Trip } from "../api";
+import { forecastHour, planDrive } from "../map/drive";
+import { planGlow } from "../map/glow";
 import type { PlayClock } from "../playClock";
+import { RISK_LEVELS } from "../risk";
 import { formatClockTime, routeName } from "../wording";
 import { CheckpointTable } from "./CheckpointTable";
 import { Lane } from "./Lane";
@@ -21,17 +23,25 @@ type RaceProps = {
 };
 
 /** The routes side by side on one scale of time, so that the fastest is the shortest road. */
-export function Race({ trip: { routes }, spacingMiles, clock, selectedIndex, onSelect }: RaceProps) {
+export function Race({ trip: { routes, heatmap }, spacingMiles, clock, selectedIndex, onSelect }: RaceProps) {
   const drives = useMemo(() => routes.map(planDrive), [routes]);
   const track = useMemo(() => createTimeTrack(clock.lastArrivalHour, clock.lastHour), [clock]);
   const departure = routes[0]!.checkpoints[0]!.eta;
   const selectedRoute = routes[selectedIndex]!;
+  const glow = useMemo(() => planGlow([drives[selectedIndex]!], heatmap), [drives, selectedIndex, heatmap]);
 
   function describeNow(): string {
     const state = clock.getState();
     const time = formatClockTime(departure, readableHour(state, clock.lastArrivalHour));
     const progress = describeProgress(selectedRoute, routes, drives[selectedIndex]!, clock, state);
-    return `${time}. ${routeName(selectedIndex)}: ${progress}`;
+    return `${time}. ${routeName(selectedIndex)}: ${progress}${describeGlow(state.hour)}`;
+  }
+
+  /** The glow on the map in words, for anyone who cannot see it. */
+  function describeGlow(hour: number): string {
+    const now = forecastHour(departure, heatmap.start, hour);
+    const worst = Math.max(0, ...glow.map(({ risks }) => risks[now] ?? 0)) as Risk;
+    return worst > 0 ? `. Worst on the road at this time: ${RISK_LEVELS[worst].name} risk` : "";
   }
 
   return (

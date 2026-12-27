@@ -5,7 +5,7 @@ import { beforeEach, expect, test, vi } from "vitest";
 
 import type { Route, Trip } from "../api";
 import { createTripClock, type PlayClock } from "../playClock";
-import { makeStraightRoute, makeTrip } from "../testTrips";
+import { makeHeatPoint, makeStraightRoute, makeTrip } from "../testTrips";
 import { Race } from "./Race";
 
 const DEPARTURE = "2026-12-28T14:00:00Z";
@@ -87,7 +87,7 @@ test("the slider moves the time and tells what happens on the chosen route", asy
   const clock = renderRace();
   await userEvent.click(screen.getAllByRole("radio")[1]!);
   slider().focus();
-  fireEvent.change(slider(), { target: { value: "0.82" } });
+  fireEvent.change(slider(), { target: { value: "0.7" } });
   expect(clock.getState()).toMatchObject({ hour: 3, status: "paused" });
 
   await userEvent.keyboard("{PageDown}{PageDown}{ArrowLeft}");
@@ -95,6 +95,18 @@ test("the slider moves the time and tells what happens on the chosen route", asy
   await userEvent.keyboard("{PageDown}{PageDown}{PageDown}{PageDown}{ArrowRight}{ArrowRight}");
   expect(clock.getState().hour).toBeCloseTo(3 - 9 / 12 - 16 / 12 + 2 / 12);
   expect(slider()).toHaveAttribute("aria-valuetext", "Mon 8:05 AM. Route 2: High risk, wind 12 mph");
+});
+
+test("the slider tells the worst weather on the road at that hour, also after the trip", () => {
+  const risks = Array.from({ length: 49 }, (_, hour): 0 | 3 => (hour === 12 ? 3 : 0));
+  const { lat, lon } = safe.checkpoints[0]!;
+  const heatmap = { start: DEPARTURE, points: [makeHeatPoint(lat, lon, risks)] };
+  const clock = renderRace(makeTrip([safe, fast], { heatmap }));
+
+  act(() => clock.setHour(12));
+  expect(slider().getAttribute("aria-valuetext")).toMatch(/Worst on the road at this time: Severe risk$/);
+  act(() => clock.setHour(13));
+  expect(slider().getAttribute("aria-valuetext")).not.toContain("Worst");
 });
 
 test("choosing a lane leaves the trip playing", async () => {
@@ -130,7 +142,7 @@ test("a single route simply arrives", () => {
 test("says where the forecast ends on a drive that takes longer", () => {
   const risks = Array<0>(101).fill(0);
   const clock = renderRace(makeTrip([makeRacer(risks)]));
-  expect(screen.queryByText("48 h")).not.toBeInTheDocument();
+  expect(screen.queryByText("Forecast to 48 h")).not.toBeInTheDocument();
   act(() => clock.setHour(49));
   expect(screen.getByText("Weather on the map ends at 48 hours")).toBeInTheDocument();
 });
@@ -138,7 +150,7 @@ test("says where the forecast ends on a drive that takes longer", () => {
 test("the weather checks follow the chosen route and start closed", async () => {
   renderRace();
   await userEvent.click(lane(1));
-  const summary = screen.getByText("Weather every 25 miles");
+  const summary = screen.getByText("Weather checks every 25 miles");
   expect(summary.closest("details")).not.toHaveAttribute("open");
   await userEvent.click(summary);
 

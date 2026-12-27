@@ -2,7 +2,7 @@ import { expect, test } from "vitest";
 
 import { createTimeTrack } from "./timeTrack";
 
-test("the drive fills most of the track, and the rest of the forecast a short tail", () => {
+test("the drive fills most of the track, and the rest of the forecast the end of it", () => {
   const { driveShare, tailStart, shareOf } = createTimeTrack(8, 48);
   expect(shareOf(0)).toBe(0);
   expect(shareOf(4)).toBeCloseTo(driveShare / 2);
@@ -14,7 +14,7 @@ test("the drive fills most of the track, and the rest of the forecast a short ta
 test("a place on the track leads back to its hour, and the gap to the last arrival", () => {
   const { shareOf, hourAt } = createTimeTrack(8, 48);
   for (const hour of [0, 3, 8, 20, 48]) expect(hourAt(shareOf(hour))).toBeCloseTo(hour);
-  expect(hourAt(0.84)).toBe(8);
+  expect(hourAt(0.72)).toBe(8);
 });
 
 test("a drive longer than the forecast has no tail", () => {

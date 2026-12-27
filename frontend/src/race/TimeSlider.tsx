@@ -52,7 +52,7 @@ export function TimeSlider({ clock, track, describe }: TimeSliderProps) {
         aria-label="Time on your trip"
         aria-valuetext={valueText}
       />
-      {tailStart !== null && <span aria-hidden="true">48 h</span>}
+      {tailStart !== null && <span aria-hidden="true">Forecast to 48 h</span>}
     </div>
   );
 }

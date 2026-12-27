@@ -189,8 +189,8 @@ route, on its real road at the same moment, whichever route is chosen.
 - **What a lane says:** at rest the risk of the whole route, on the way the weather at the truck, and after the
   arrival who came first and how much later the others were. It counts whole minutes, like the durations on the
   page, so two routes with the same duration are tied.
-- **The slider** gives most of its width to the drive. The hours from the last arrival to hour 48 share a short
-  dotted tail. A drive of over 48 hours has no tail, and the clock says when the weather on the map ends.
+- **The slider** gives most of its width to the drive. The hours from the last arrival to hour 48 share the
+  dotted part at the end. A drive of over 48 hours has no tail, and the clock says when the weather on the map ends.
 - **Lanes are radio buttons.** The name of each holds everything that stays true about its route. The canvases
   are hidden from screen readers, and only the arrival of all trucks is announced.
 - **On a phone** the play button lies on the map, so that everything down to the slider fits on the first screen.
