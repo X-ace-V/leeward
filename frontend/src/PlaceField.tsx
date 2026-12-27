@@ -27,6 +27,7 @@ export function PlaceField({ label, name, value, error, onChange }: PlaceFieldPr
   function type(newText: string) {
     setText(newText);
     setIsOpen(true);
+    setActivePlace(null);
     onChange(null);
   }
 

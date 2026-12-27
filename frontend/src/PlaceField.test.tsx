@@ -58,6 +58,15 @@ test("chooses a suggestion with the keyboard", async () => {
   expect(input()).toHaveValue("Denton, TX");
 });
 
+test("Enter never chooses a suggestion for the text before the last change", async () => {
+  await userEvent.type(input(), "den");
+  await screen.findByRole("listbox");
+  await userEvent.keyboard("{ArrowDown}ton{Enter}");
+
+  expect(onChange).toHaveBeenLastCalledWith(null);
+  expect(input()).toHaveValue("denton");
+});
+
 test("the arrow keys wrap around the ends of the list", async () => {
   await userEvent.type(input(), "den");
   await screen.findByRole("listbox");
