@@ -47,7 +47,7 @@ export function makeHeatPoint(
 
 export function makeTrip(routes: Route[], changes: Partial<Trip> = {}): Trip {
   const heatmap = {
-    start: "2026-12-28T14:00:00Z",
+    start: "2026-12-28T15:00:00Z",
     points: [makeHeatPoint(39.74, -104.98), makeHeatPoint(41.26, -95.93)],
   };
   return { can_travel: true, reason: "It is the fastest.", routes, heatmap, ...changes };

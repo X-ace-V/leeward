@@ -68,9 +68,10 @@ test("the checkpoint that speaks for a mile has the colour of the road there", (
 
 test.each([
   [0, 0],
-  [2 / 3, 0],
+  [0.6, 0],
+  [2 / 3, 1],
   [2, 2],
-  [2 + 2 / 3, 2],
+  [2 + 2 / 3, 3],
 ])("after %d hours from 14:20, the forecast from 15:00 counts at hour %d", (hour, expected) => {
   expect(forecastHour(DEPARTURE, "2026-12-28T15:00:00Z", hour)).toBe(expected);
 });

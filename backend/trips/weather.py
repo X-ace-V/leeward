@@ -2,7 +2,7 @@
 
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, timedelta
-from itertools import batched, count
+from itertools import batched, count, pairwise
 
 import requests
 from django.core.cache import cache
@@ -24,7 +24,7 @@ INCOMPLETE = "The weather forecast for this trip is incomplete. Please try again
 
 
 def fetch_forecasts(points, start, end):
-    """Forecast for each point, covering every full UTC hour from start to end."""
+    """Forecast for each point and full UTC hour from start to end. Each covers the hour before it."""
     hours = _full_hours(start, end)
     cell_of = _group_into_cells(points)
     cells = set(cell_of.values())
@@ -88,7 +88,7 @@ def _request_locations(cells, hours):
         "wind_speed_unit": "mph",
         "precipitation_unit": "inch",
         "timeformat": "unixtime",
-        "start_hour": f"{hours[0]:%Y-%m-%dT%H:%M}",
+        "start_hour": f"{hours[0] - HOUR:%Y-%m-%dT%H:%M}",  # for the wind as the first hour begins
         "end_hour": f"{hours[-1]:%Y-%m-%dT%H:%M}",
     }
     try:
@@ -107,12 +107,14 @@ def _request_locations(cells, hours):
 def _parse_forecast(location, hours):
     try:
         hourly = location["hourly"]
-        if hourly["time"] != [hour.timestamp() for hour in hours]:
+        if hourly["time"] != [hour.timestamp() for hour in (hours[0] - HOUR, *hours)]:
             raise ValueError("Forecast hours do not match the request")
-        rows = zip(
-            hours, hourly["wind_speed_10m"], hourly["rain"], hourly["showers"], hourly["snowfall"],
-            strict=True,
-        )
+        # Rain and snow are sums over the hour, but wind is a reading, so the stronger end counts.
+        if not all(wind >= 0 for wind in hourly["wind_speed_10m"]):
+            raise ValueError("Invalid wind")
+        winds = [max(ends) for ends in pairwise(hourly["wind_speed_10m"])]
+        rain, showers, snow = (hourly[name][1:] for name in ("rain", "showers", "snowfall"))
+        rows = zip(hours, winds, rain, showers, snow, strict=True)
         return {hour: _parse_weather(*values) for hour, *values in rows}
     except (KeyError, TypeError, ValueError) as error:
         raise TripError(INCOMPLETE) from error

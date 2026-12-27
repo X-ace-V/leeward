@@ -84,8 +84,8 @@ export function hourAtMile({ hours, miles }: Drive, mile: number): number {
 
 export const headsWest = ({ road: { points } }: Drive) => points.at(-1)![0] < points[0]![0];
 
-/** The hour of the forecast that counts at an hour of the drive: the first full one, as for the checkpoints. */
+/** The hour of the forecast that counts at an hour of the drive: the one that begins or runs then, as for the checkpoints. */
 export function forecastHour(departure: string, forecastStart: string, hour: number): number {
   const time = Math.round(Date.parse(departure) + hour * HOUR_MS);
-  return Math.max(0, Math.ceil((time - Date.parse(forecastStart)) / HOUR_MS));
+  return Math.max(0, Math.floor((time - Date.parse(forecastStart)) / HOUR_MS) + 1);
 }

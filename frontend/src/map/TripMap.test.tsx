@@ -184,7 +184,7 @@ test("the clock lights the glow and redraws nothing else", () => {
 
   expect(latestGlow()).toBe(4);
   const updates = glowUpdates().length;
-  act(() => clock.setHour(11.5));
+  act(() => clock.setHour(12.5));
   expect(glowUpdates()).toHaveLength(updates);
   expect(fakeMap.sources.get("road")!.setData).toHaveBeenCalledTimes(roadsDrawn);
   expect(fakeMap.fitBounds).toHaveBeenCalledOnce();
@@ -278,6 +278,30 @@ test("pointing at the road shows its checkpoint, not the route under it", () => 
 
   rerender(tripMap(1));
   expect(screen.queryByText(/^Mile/)).not.toBeInTheDocument();
+});
+
+test("a finger beside the chosen road can still pick another road under it", () => {
+  vi.stubGlobal("matchMedia", (query: string) => ({ matches: query.includes("coarse") }));
+  render(tripMap());
+  emit("style.load");
+  putUnderPointer(1);
+  // About 14 pixels north of the chosen road at zoom 4.
+  emit("click", { point: { x: 50, y: 89 }, lngLat: { lng: -104.98, lat: 40.2 } });
+
+  expect(onSelectRoute).toHaveBeenCalledExactlyOnceWith(1);
+  putUnderPointer();
+  emit("click", { point: { x: 50, y: 89 }, lngLat: { lng: -104.98, lat: 40.2 } });
+  expect(screen.getByText(/^Mile/)).toBeInTheDocument();
+});
+
+test("a phone that is turned shows the whole trip again", () => {
+  const { rerender } = render(tripMap());
+  emit("style.load");
+  emit("resize");
+  expect(fakeMap.fitBounds).toHaveBeenCalledTimes(2);
+  rerender(tripMap(0, null));
+  emit("resize");
+  expect(fakeMap.fitBounds).toHaveBeenCalledTimes(2);
 });
 
 test("leaving the road closes the details", () => {

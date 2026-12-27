@@ -22,9 +22,9 @@ def plan_trip(origin, destination, departure, load_lb, spacing_miles):
     points = {checkpoint.point for on_route in checkpoints for checkpoint in on_route}
 
     # The hours must not depend on the spacing, or a new spacing could not reuse cached weather.
-    first_hour = _next_full_hour(departure)
+    first_hour = _hour_ahead(departure)
     last_arrival = max(on_route[-1].eta for on_route in checkpoints)
-    last_hour = max(first_hour + HEATMAP_HOURS * HOUR, last_arrival)
+    last_hour = max(first_hour + HEATMAP_HOURS * HOUR, _hour_ahead(last_arrival))
     forecasts = fetch_forecasts(points, first_hour, last_hour)
 
     weather = [[_weather_on_arrival(c, forecasts) for c in on_route] for on_route in checkpoints]
@@ -53,10 +53,9 @@ def plan_trip(origin, destination, departure, load_lb, spacing_miles):
     }
 
 
-def _next_full_hour(moment):
-    """The first full hour at or after the moment."""
-    hour = moment.replace(minute=0, second=0, microsecond=0)
-    return hour if hour == moment else hour + HOUR
+def _hour_ahead(moment):
+    """The end of the hour that begins or runs at the moment. A forecast covers the hour before its time."""
+    return moment.replace(minute=0, second=0, microsecond=0) + HOUR
 
 
 def _arrival(route, departure):
@@ -64,7 +63,7 @@ def _arrival(route, departure):
 
 
 def _weather_on_arrival(checkpoint, forecasts):
-    return forecasts[checkpoint.point][_next_full_hour(checkpoint.eta)]
+    return forecasts[checkpoint.point][_hour_ahead(checkpoint.eta)]
 
 
 def _hazard(weather, load_lb):

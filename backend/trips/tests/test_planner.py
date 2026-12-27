@@ -98,7 +98,7 @@ class PlanTripTests(SimpleTestCase):
 
     def test_checkpoint_uses_the_first_full_hour_at_or_after_its_eta(self):
         self.weather_at = lambda point, hour: Weather(float(hour.hour), 0.0, 0.0)
-        for minute, hours in ((20, [15, 16, 17]), (0, [14, 15, 16])):
+        for minute, hours in ((20, [15, 16, 17]), (0, [15, 16, 17])):
             with self.subTest(minute=minute):
                 route = self.plan(DEPARTURE.replace(minute=minute))["routes"][0]
                 self.assertEqual([c["wind_mph"] for c in route["checkpoints"]], hours)
@@ -136,7 +136,7 @@ class PlanTripTests(SimpleTestCase):
             self.assertEqual(risks[41.0], [4] * 49)
 
     def test_weather_covers_the_heatmap_and_the_latest_arrival_for_any_spacing(self):
-        for hours, end in ((2, FIRST_HOUR + 48 * HOUR), (60, DEPARTURE + 60 * HOUR)):
+        for hours, end in ((2, FIRST_HOUR + 48 * HOUR), (60, FIRST_HOUR + 60 * HOUR)):
             self.fetch_routes.return_value = [NORTH, straight_route(39.0, hours=hours)]
             for spacing_miles in (10, 50):
                 with self.subTest(hours=hours, spacing_miles=spacing_miles):

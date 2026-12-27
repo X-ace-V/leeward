@@ -14,9 +14,10 @@ DENVER = Point(39.74, -104.99)
 OMAHA = Point(41.26, -95.93)
 
 
-def location(hours=3, **changes):
+def location(hours=4, **changes):
+    """From the hour before START, because the wind at that time counts too."""
     return {"hourly": {
-        "time": [int(START.timestamp()) + 3600 * i for i in range(hours)],
+        "time": [int(START.timestamp()) + 3600 * i for i in range(-1, hours - 1)],
         "wind_speed_10m": [10.0] * hours,
         "rain": [0.25] * hours,
         "showers": [0.5] * hours,
@@ -33,7 +34,7 @@ def reply(body, status=200):
 
 def reply_with_latitude_as_wind(url, params, timeout):
     """One location per requested latitude, so a test can tell which cell it got."""
-    body = [location(wind_speed_10m=[float(lat)] * 3) for lat in params["latitude"].split(",")]
+    body = [location(wind_speed_10m=[float(lat)] * 4) for lat in params["latitude"].split(",")]
     return reply(body if len(body) > 1 else body[0])
 
 
@@ -59,7 +60,7 @@ class WeatherTests(SimpleTestCase):
         self.assertEqual(params, params | {
             "latitude": "39.7", "longitude": "-105.0",
             "wind_speed_unit": "mph", "precipitation_unit": "inch", "timeformat": "unixtime",
-            "start_hour": "2026-12-28T14:00", "end_hour": "2026-12-28T16:00",
+            "start_hour": "2026-12-28T13:00", "end_hour": "2026-12-28T16:00",
         })
 
     def test_rounds_outward_to_full_utc_hours(self):
@@ -70,12 +71,17 @@ class WeatherTests(SimpleTestCase):
         self.assertEqual(list(forecast), [START, START + timedelta(hours=1), END])
 
     def test_rain_includes_showers(self):
-        self.reply_with(location(snowfall=[0.0, 1.5, 0.0]))
+        self.reply_with(location(snowfall=[0.0, 0.0, 1.5, 0.0]))
         forecast = fetch_forecasts([DENVER], START, END)[DENVER]
         self.assertEqual(forecast[START + timedelta(hours=1)], Weather(10.0, 0.75, 1.5))
 
+    def test_the_stronger_wind_at_either_end_of_the_hour_counts(self):
+        self.reply_with(location(wind_speed_10m=[46.0, 44.0, 20.0, 30.0]))
+        forecast = fetch_forecasts([DENVER], START, END)[DENVER]
+        self.assertEqual([weather.wind_mph for weather in forecast.values()], [46.0, 44.0, 30.0])
+
     def test_rain_sum_has_no_float_error(self):
-        self.reply_with(location(rain=[0.01] * 3, showers=[0.09] * 3))
+        self.reply_with(location(rain=[0.01] * 4, showers=[0.09] * 4))
         forecast = fetch_forecasts([DENVER], START, END)[DENVER]
         self.assertEqual(forecast[START].rain_in_hr, 0.1)
 
@@ -121,21 +127,22 @@ class WeatherTests(SimpleTestCase):
 
     def test_cache_is_not_used_for_different_hours(self):
         fetch_forecasts([DENVER], START, END)
-        self.reply_with(location(hours=4))
+        self.reply_with(location(hours=5))
         longer = fetch_forecasts([DENVER], START, END + timedelta(hours=1))
         self.assertEqual(len(longer[DENVER]), 4)
 
     def test_incomplete_weather_is_an_error_and_not_cached(self):
         broken = {
-            "null wind": location(wind_speed_10m=[10.0, None, 10.0]),
-            "null rain": location(rain=[None, 0.0, 0.0]),
-            "null showers": location(showers=[0.0, None, 0.0]),
-            "null snow": location(snowfall=[0.0, 0.0, None]),
-            "not a number": location(rain=[0.0, float("nan"), 0.0]),
-            "negative": location(rain=[0.0, -1.0, 0.0]),
-            "short column": location(rain=[0.0, 0.0]),
-            "missing hour": location(hours=2),
-            "shifted hours": location(time=[0, 3600, 7200]),
+            "null wind": location(wind_speed_10m=[10.0, 10.0, None, 10.0]),
+            "negative wind": location(wind_speed_10m=[10.0, -1.0, 10.0, 10.0]),
+            "null rain": location(rain=[0.0, None, 0.0, 0.0]),
+            "null showers": location(showers=[0.0, 0.0, None, 0.0]),
+            "null snow": location(snowfall=[0.0, 0.0, 0.0, None]),
+            "not a number": location(rain=[0.0, float("nan"), 0.0, 0.0]),
+            "negative": location(rain=[0.0, -1.0, 0.0, 0.0]),
+            "short column": location(rain=[0.0, 0.0, 0.0]),
+            "missing hour": location(hours=3),
+            "shifted hours": location(time=[0, 3600, 7200, 10800]),
             "no hourly data": {},
             "not an object": None,
             "too many locations": [location(), location()],

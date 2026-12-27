@@ -40,7 +40,8 @@ becomes Severe.
 - **Checkpoints** sit at mile 0, every 5, 10, 25 or 50 miles, and at the destination.
   Each one stands for the road halfway to its neighbours, so checkpoint miles add up to the route length.
 - **ETAs** use TomTom's travel time along the route, not an average speed. Rest stops are not included.
-- **Weather hour:** the first full hour at or after the ETA, since hourly rain and snow cover the hour before.
+- **Weather hour:** the hour that begins or runs at the ETA. Its rain and snow are totals for that hour. Wind is a
+  reading, so the stronger of the readings at its start and end counts.
 - **Shared weather:** places in the same 0.1 degree cell (about 7 miles) share one forecast, taken at
   the middle of the cell. This saves calls to Open-Meteo, which is free for non-commercial use up to 600
   places a minute, 5,000 an hour and 10,000 a day. A coast-to-coast trip checked every 25 miles takes about 330.
@@ -78,7 +79,7 @@ becomes Severe.
 - **Departure** must be from now (with 5 minutes to fill in the form) to 12 days ahead, so the heatmap always fits the forecast, which ends at
   23:00 UTC 15 days from today. A drive of about three days or more that leaves near the limit can run
   past that end. The app then asks the driver to leave sooner.
-- **Heatmap** hours 0 to 48 count from the first full hour at or after departure (`heatmap.start`).
+- **Heatmap** hours 0 to 48 count from the first full hour after departure (`heatmap.start`).
   It reuses the checkpoint forecasts, so it costs no extra calls. Its points are rounded to 2 decimals
   (about half a mile), so routes that share a road share points. Where two forecasts meet at one point, the worse one counts.
   The browser shows it as a glow along the roads only, because we know nothing about the land between them.
@@ -226,7 +227,7 @@ Beside the chosen road, a word such as "Snow" says what makes it risky when the 
 - **Checkpoints** are small dots on the chosen road. From afar only every second, fourth or eighth one shows, and so
   on, so that they never run together. A tap anywhere on the road still finds the nearest one.
 - **Stretches** end halfway between checkpoints, as in the miles by risk, so the map and the lanes agree.
-- **Road and glow agree at the truck:** both use the first full hour of the forecast at or after the time, and
+- **Road and glow agree at the truck:** both use the hour of the forecast that begins or runs then, and
   the same stretches. So the glow changes once an hour and only ever has the colors of the legend.
 - **The glow stays narrow** at every zoom, so that it never looks like a weather map. It is made of solid lines on
   top of each other, because clear ones would add up where roads meet.
