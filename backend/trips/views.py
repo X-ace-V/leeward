@@ -15,6 +15,8 @@ MAX_QUERY_LENGTH = 200
 MAX_LOAD_LB = 100_000
 SPACINGS_MILES = (5, 10, 25, 50)
 MAX_DAYS_AHEAD = 12
+# The host answers a repeated search itself, which is faster and saves the shared TomTom limit.
+PLACES_CACHE = "public, max-age=3600, s-maxage=86400"
 FORM_FILLING_TIME = timedelta(minutes=5)
 
 
@@ -30,7 +32,8 @@ def places(request):
     except TripError as error:
         return _error_reply(error)
     return JsonResponse(
-        {"places": [{"name": p.name, "lat": p.point.lat, "lon": p.point.lon} for p in found]}
+        {"places": [{"name": p.name, "lat": p.point.lat, "lon": p.point.lon} for p in found]},
+        headers={"Cache-Control": PLACES_CACHE},
     )
 
 

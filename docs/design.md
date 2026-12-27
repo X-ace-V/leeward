@@ -238,7 +238,8 @@ Beside the chosen road, a word such as "Snow" says what makes it risky when the 
 
 ## API
 
-`GET /api/places?q=denver` returns `{"places": [{"name", "lat", "lon"}]}`
+`GET /api/places?q=denver` returns `{"places": [{"name", "lat", "lon"}]}`. The host keeps an answer for a day, so
+a repeated search is faster and does not count against the TomTom limit.
 
 `POST /api/trips`
 

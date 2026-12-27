@@ -39,6 +39,7 @@ class PlacesTests(ViewTestCase):
             response.json(), {"places": [{"name": "Denver, CO", "lat": 39.7, "lon": -104.9}]}
         )
         self.search.assert_called_once_with("denver")
+        self.assertIn("s-maxage", response.headers["Cache-Control"])
 
     def test_blank_query_does_not_search(self):
         for url in ("/api/places", "/api/places?q=", "/api/places?q=%20%20"):
@@ -57,9 +58,9 @@ class PlacesTests(ViewTestCase):
 
     def test_service_failure_keeps_its_status(self):
         self.search.side_effect = TripError("The map service is busy.", 503)
-        self.assert_error(
-            self.client.get("/api/places", {"q": "denver"}), 503, "The map service is busy."
-        )
+        response = self.client.get("/api/places", {"q": "denver"})
+        self.assert_error(response, 503, "The map service is busy.")
+        self.assertNotIn("Cache-Control", response.headers)
 
 
 class TripsTests(ViewTestCase):
