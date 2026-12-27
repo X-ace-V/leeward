@@ -40,8 +40,8 @@ export function readDraft(draft: TripDraft, now: Date): ReadDraft {
 
   // Added in the order of the form, because the first one gets the focus.
   const errors: DraftErrors = {};
-  if (!origin) errors.origin = "Choose a place from the list.";
-  if (!destination) errors.destination = "Choose a place from the list.";
+  if (!origin) errors.origin = "Type a city, then pick it.";
+  if (!destination) errors.destination = "Type a city, then pick it.";
   const departureError = checkDeparture(departure, now);
   if (departureError) errors.departure = departureError;
   if (!/^\d+$/.test(load)) {

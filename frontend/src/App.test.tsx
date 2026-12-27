@@ -16,7 +16,7 @@ vi.mock("./map/TripMap", () => ({
 const denver = { name: "Denver, CO", lat: 39.74, lon: -104.98 };
 const omaha = { name: "Omaha, NE", lat: 41.26, lon: -95.93 };
 const trip = makeTrip([makeRoute(), makeRoute()]);
-const CHOOSE_A_PLACE = "Choose a place from the list.";
+const CHOOSE_A_PLACE = "Type a city, then pick it.";
 const LOOKING = "Looking for the safest road for you.";
 
 const roadWords = () => document.querySelector(".endless-road")?.textContent;
@@ -230,7 +230,10 @@ test("Edit opens the form with every answer kept, ready for another search", asy
   const load = screen.getByLabelText("How heavy is your load?");
   expect(load).toHaveValue("42,000");
 
+  expect(screen.getByRole("heading", { name: "Take Route 1." })).toBeInTheDocument();
   await userEvent.clear(load);
+  expect(screen.queryByRole("heading", { name: "Take Route 1." })).not.toBeInTheDocument();
+  expect(screen.getByText("Map shows no trip")).toBeInTheDocument();
   await userEvent.type(load, "30,000{Enter}");
   expect(await screen.findByText(/30,000 lb/)).toBeInTheDocument();
   expect(planTrip).toHaveBeenLastCalledWith(expect.objectContaining({ load_lb: 30000 }));

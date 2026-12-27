@@ -93,6 +93,7 @@ export function PlaceField({ label, name, value, error, onChange }: PlaceFieldPr
             id={optionId(listId, index)}
             role="option"
             aria-selected={index === activeIndex}
+            ref={index === activeIndex ? scrollIntoReach : undefined}
             onClick={() => choose(place)}
           >
             {place.name}
@@ -104,6 +105,11 @@ export function PlaceField({ label, name, value, error, onChange }: PlaceFieldPr
       </p>
     </Field>
   );
+}
+
+/** The keyboard can move to a suggestion below the edge of a low screen. */
+function scrollIntoReach(option: HTMLElement | null) {
+  option?.scrollIntoView({ block: "nearest" });
 }
 
 function optionId(listId: string, index: number): string {

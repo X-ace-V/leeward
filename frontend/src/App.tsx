@@ -18,7 +18,7 @@ type AnsweredSearch = {
   status: "answered";
   request: TripRequest;
   trip: Trip;
-  /** The form is open again, above the answer. */
+  /** The form is open again, above the answer. The first change takes the answer away. */
   isEditing: boolean;
 };
 
@@ -81,6 +81,12 @@ export function App() {
     setIsMapStarted(true);
   }
 
+  /** An answer must not stand beside questions it does not belong to. */
+  function handleChange() {
+    preloadMap();
+    if (search.status === "answered") setSearch({ status: "new" });
+  }
+
   function handleEdit(answered: AnsweredSearch) {
     // A hidden input cannot take the focus, so the form has to open first.
     flushSync(() => setSearch({ ...answered, isEditing: true }));
@@ -106,7 +112,7 @@ export function App() {
             <TripSummary request={search.request} onEdit={() => handleEdit(search)} />
           )}
           {/* Hidden, not removed, so that it keeps the driver's answers. */}
-          <div ref={form} hidden={!isFormOpen} onChange={preloadMap}>
+          <div ref={form} hidden={!isFormOpen} onChange={handleChange}>
             <TripForm onSubmit={handleSubmit} />
           </div>
           {search.status === "failed" && (
