@@ -22,7 +22,7 @@ const SHARPEST = 2;
 
 const INK = RISK_LEVELS[0].colour;
 const PAPER = "#ffffff";
-const QUIET_ROAD = "#aaa69e";
+const QUIET_ROAD = "#918d85";
 const QUIET_TOWN = "#8a867e";
 
 export type LaneMoment = Pick<PlayState, "hour" | "weatherSeconds"> & { isChosen: boolean };

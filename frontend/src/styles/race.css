@@ -117,7 +117,7 @@
 .time-slider::after {
   left: calc(var(--tail-start) * 100%);
   width: calc((1 - var(--tail-start)) * 100%);
-  border-top: 2px dotted #bdb9b1;
+  border-top: 2px dotted var(--line);
 }
 
 .time-slider span {

@@ -3,9 +3,9 @@ import { useMemo } from "react";
 import type { Risk, SpacingMiles, Trip } from "../api";
 import { forecastHour, planDrive } from "../map/drive";
 import { planGlow } from "../map/glow";
-import type { PlayClock } from "../playClock";
+import { FORECAST_HOURS, type PlayClock } from "../playClock";
 import { RISK_LEVELS } from "../risk";
-import { formatClockTime, routeName } from "../wording";
+import { describeDeparture, formatClockTime, routeName } from "../wording";
 import { CheckpointTable } from "./CheckpointTable";
 import { Lane } from "./Lane";
 import { PlayControl } from "./PlayControl";
@@ -39,6 +39,7 @@ export function Race({ trip: { routes, heatmap }, spacingMiles, clock, selectedI
 
   /** The glow on the map in words, for anyone who cannot see it. */
   function describeGlow(hour: number): string {
+    if (hour > FORECAST_HOURS) return "";
     const now = forecastHour(departure, heatmap.start, hour);
     const worst = Math.max(0, ...glow.map(({ risks }) => risks[now] ?? 0)) as Risk;
     return worst > 0 ? `. Worst on the road at this time: ${RISK_LEVELS[worst].name} risk` : "";
@@ -69,7 +70,7 @@ export function Race({ trip: { routes, heatmap }, spacingMiles, clock, selectedI
         routeIndex={selectedIndex}
         spacingMiles={spacingMiles}
       />
-      <p className="rest-stops">Driving time only. Add your rest stops.</p>
+      <p className="rest-stops">Driving time only. Add your rest stops. All times are in {describeDeparture(departure)!.zone}.</p>
     </section>
   );
 }

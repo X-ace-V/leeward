@@ -4,9 +4,11 @@ import { useState } from "react";
 import { beforeEach, expect, test, vi } from "vitest";
 
 import type { Route, Trip } from "../api";
+import { planDrive } from "../map/drive";
 import { createTripClock, type PlayClock } from "../playClock";
 import { makeHeatPoint, makeStraightRoute, makeTrip } from "../testTrips";
 import { Race } from "./Race";
+import { describeProgress } from "./raceWords";
 
 const DEPARTURE = "2026-12-28T14:00:00Z";
 
@@ -100,13 +102,35 @@ test("the slider moves the time and tells what happens on the chosen route", asy
 test("the slider tells the worst weather on the road at that hour, also after the trip", () => {
   const risks = Array.from({ length: 49 }, (_, hour): 0 | 3 => (hour === 12 ? 3 : 0));
   const { lat, lon } = safe.checkpoints[0]!;
-  const heatmap = { start: DEPARTURE, points: [makeHeatPoint(lat, lon, risks)] };
+  const heatmap = { start: "2026-12-28T15:00:00Z", points: [makeHeatPoint(lat, lon, risks)] };
   const clock = renderRace(makeTrip([safe, fast], { heatmap }));
 
   act(() => clock.setHour(12));
   expect(slider().getAttribute("aria-valuetext")).toMatch(/Worst on the road at this time: Severe risk$/);
   act(() => clock.setHour(13));
   expect(slider().getAttribute("aria-valuetext")).not.toContain("Worst");
+});
+
+test("a dangerous stretch between two steps of the words is still told", () => {
+  // A day long, so the words change once an hour, but the storm lasts half an hour.
+  const risks = Array.from({ length: 49 }, (_, index): 0 | 3 => (index === 3 ? 3 : 0));
+  const day = makeRacer(risks);
+  const clock = createTripClock(makeTrip([day]));
+  const wordsAt = (hour: number) =>
+    describeProgress(day, [day], planDrive(day), clock, { status: "playing", hour, weatherSeconds: 0 });
+  expect(wordsAt(1.1)).toBe("Calm");
+  expect(wordsAt(1.5)).toMatch(/^Severe risk/);
+  expect(wordsAt(2.1)).toMatch(/^Severe risk/);
+  expect(wordsAt(3.1)).toBe("Calm");
+});
+
+test("a route with No Travel miles says so all the way, also when it arrives first", () => {
+  const closed = makeRacer([0, 0, 4, 0, 0], { worst_risk: 4, miles_by_risk: [75, 0, 0, 0, 25] });
+  const clock = renderRace(makeTrip([safe, closed]));
+  for (const hour of [0, 0.5, 2.5, 3]) {
+    act(() => clock.setHour(hour));
+    expect(lane(1)).toHaveTextContent("No Travel risk for 25 of 100 miles");
+  }
 });
 
 test("choosing a lane leaves the trip playing", async () => {
